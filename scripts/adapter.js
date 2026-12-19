@@ -63,7 +63,6 @@ function classWeight(item) {
     }
     case 'ammo': return AMMO_VARIETY[s.variety] ?? 0.1;
     case 'clothing': return CLOTHING_TYPE[s.type] ?? 0.2;
-    case 'drug': return 0.2;
     case 'itemUpgrade': return 0.5;
     case 'cyberdeck': return 1;
     case 'weapon': return ['martialArts', 'unarmed'].includes(s.weaponType) ? 0 : s.weaponType === 'thrownWeapon' ? 0.5 : null;
@@ -82,6 +81,8 @@ export function stockFor(item) {
   const s = item.system ?? {};
   const key = `${item.type}|${item.name}|${s.weaponType ?? ''}|${s.isBodyLocation ? `b${s.bodyLocation?.sp ?? ''}` : ''}${s.isHeadLocation ? `h${s.headLocation?.sp ?? ''}` : ''}${s.isShield ? 's' : ''}|${s.variety ?? ''}|${item.type === 'clothing' ? s.type ?? '' : ''}`;
   if (stockCache.has(key)) return stockCache.get(key);
+  // Drugs weigh nothing (pills, sprays, patches), whatever a table says. A weight typed on the item still wins.
+  if (item.type === 'drug') { const zero = { weight: { value: 0 } }; stockCache.set(key, zero); return zero; }
   let out = M.flagsFromDefault(lookup(item.name));
   const base = item.name.replace(/\s*\([^)]*\)\s*$/, '').trim();
   // Ammo named "<gun class> (<variant>)" must never fall back to the gun's own entry: use the class's Basic rounds.

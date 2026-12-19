@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.4 (2026-12-19)
+- Drugs weigh nothing (every item of type "drug", including the stock table's 0.2 entries). A weight typed on
+  the item still wins.
+
 ## 0.3.3 (2026-12-19)
 - Weight audit of every physical item in the world and its item packs (1,481 distinct items; 621 had no weight).
 - New `data/extra-weights.json`: estimated weights for 236 gear items MMuton's table lacks (ours; edit freely).
