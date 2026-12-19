@@ -7,14 +7,13 @@ The weight rules and the stock weight table (`data/default-weights.json`) are MM
 RED 0.93's ApplicationV2 sheets. His vehicle-cargo support was dropped.
 
 ## What it does
-- Every item can have a weight (item sheet → Settings → RAVEN//OS Go-Bag).
-- Gear tab: a LOAD bar (carried / capacity), a weight badge on each row.
+- Items get a stock weight automatically (built-in table, by name). Set your own on the item sheet → Settings → RAVEN//OS Go-Bag.
+- Gear tab: a LOAD bar (carried / capacity), a weight badge on each row, bag contents listed under the bag (fold with the chevron).
 - Any item can be made a bag: capacity, what it holds, how much its contents weigh while inside.
-- Pack: drag one of your items onto a bag, or right-click the item. Take out: the button in the Bags panel,
+- Pack: drag one of your items onto a bag, or right-click the item. Take out: the arrow on the item's badge,
   right-click, or drag the item anywhere else on the Gear tab.
 - A packed item never moves: it stays an ordinary item on the character with a tag pointing at its bag.
 - A packed item is never Equipped: packing an Equipped item makes it Carried; equipping a packed item takes it out.
-- GM: sheet header menu → "Go-Bag: apply stock weights" fills in weights by item name.
 
 ## Moving a full bag (0.2.0)
 Drag a packed bag onto another character, mook or Stash sheet: the bag and everything in it move together.

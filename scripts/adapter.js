@@ -17,10 +17,61 @@ export const settings = () => ({
   excludeOwned: setting('excludeOwned', false),
 });
 
-export const flagsOf = (item) => {
+/* ---- stock weights: MMuton's table, used for any item that has no value of its own ---- */
+let TABLE = null; let TABLE_LOWER = null; const stockCache = new Map();
+const WEAPON_TYPE_NAME = { medPistol: 'Medium Pistol', heavyPistol: 'Heavy Pistol', vHeavyPistol: 'Very Heavy Pistol', smg: 'SMG', heavySmg: 'Heavy SMG',
+  shotgun: 'Shotgun', assaultRifle: 'Assault Rifle', sniperRifle: 'Sniper Rifle', bow: 'Bow', grenadeLauncher: 'Grenade Launcher', rocketLauncher: 'Rocket Launcher',
+  lightMelee: 'Light Melee', medMelee: 'Medium Melee', heavyMelee: 'Heavy Melee', vHeavyMelee: 'Very Heavy Melee' };
+export async function loadStockWeights() {
+  if (TABLE) return TABLE;
+  const data = await (await fetch(`modules/${MOD}/data/default-weights.json`)).json();
+  TABLE_LOWER = new Map(Object.entries(data).map(([k, v]) => [k.toLowerCase(), v]));
+  TABLE = data; stockCache.clear();
+  return TABLE;
+}
+const lookup = (name) => (name ? (TABLE[name] ?? TABLE_LOWER.get(String(name).toLowerCase())) : undefined);
+const entryWeight = (e) => (typeof e === 'number' ? e : (e && typeof e === 'object' && e.weight !== undefined ? M.num(e.weight, 0) : null));
+/**
+ * Stock values for an item, as flag data, or null. Order: exact name; the name without a trailing "(…)" note;
+ * armor "<name> (Body)" + "<name> (Head)" for the locations it covers; a weapon's type (so a renamed or
+ * exotic pistol weighs what its class weighs).
+ */
+export function stockFor(item) {
+  if (!TABLE || !item?.name) return null;
+  const s = item.system ?? {};
+  const key = `${item.type}|${item.name}|${s.weaponType ?? ''}|${s.isBodyLocation ? 'b' : ''}${s.isHeadLocation ? 'h' : ''}`;
+  if (stockCache.has(key)) return stockCache.get(key);
+  let out = M.flagsFromDefault(lookup(item.name));
+  const base = item.name.replace(/\s*\([^)]*\)\s*$/, '').trim();
+  if (!out && base !== item.name) out = M.flagsFromDefault(lookup(base));
+  if (!out && item.type === 'armor') {
+    const parts = [s.isBodyLocation ? entryWeight(lookup(`${base} (Body)`)) : null, s.isHeadLocation ? entryWeight(lookup(`${base} (Head)`)) : null].filter((v) => v !== null);
+    if (parts.length) out = { weight: { value: parts.reduce((a, b) => a + b, 0) } };
+  }
+  if (!out && item.type === 'weapon') out = M.flagsFromDefault(lookup(WEAPON_TYPE_NAME[s.weaponType]));
+  stockCache.set(key, out ?? null);
+  return out ?? null;
+}
+
+/** The item's own Go-Bag values (flags), without stock values. */
+export const ownFlags = (item) => {
   const f = item?.flags?.[MOD] ?? {};
   return Object.fromEntries(FLAG_KEYS.filter((k) => f[k] !== undefined).map((k) => [k, f[k]]));
 };
+/** The values in force for an item: its own, with stock values filling in whatever it doesn't set itself. */
+export const flagsOf = (item) => {
+  const own = ownFlags(item);
+  if (!setting('stockWeights', true)) return own;
+  const stock = stockFor(item);
+  if (!stock) return own;
+  const out = { ...own };
+  if (own.weight === undefined && stock.weight) out.weight = stock.weight;
+  if (own.isContainer === undefined && stock.isContainer) { out.isContainer = true; out.containerData = own.containerData ?? stock.containerData; }
+  if (own.upgradeData === undefined && stock.upgradeData) out.upgradeData = stock.upgradeData;
+  if (own.capacityBonus === undefined && stock.capacityBonus) out.capacityBonus = stock.capacityBonus;
+  return out;
+};
+export const isBag = (item) => flagsOf(item).isContainer === true;
 
 /** Plain-data picture of an actor for the model. */
 export function snapshot(actor) {
@@ -89,26 +140,18 @@ export async function repair(actor) {
   return ids.map((id) => ctx.byId.get(id)?.name);
 }
 
-let defaultsCache = null;
-export async function defaultWeights() {
-  if (!defaultsCache) defaultsCache = await (await fetch(`modules/${MOD}/data/default-weights.json`)).json();
-  return defaultsCache;
-}
-
 /**
- * Give this actor's items the stock weights / bag settings by exact item name (case-insensitive).
- * Never touches an item that already has a weight unless overwrite is true. Never changes what is packed where.
+ * Write the stock values onto this actor's items as their own values (only where an item has none, unless overwrite).
+ * Not needed for normal use (stock values apply by themselves); useful before editing them per item.
  * @returns {{updated: string[], unmatched: string[]}}
  */
 export async function applyDefaultWeights(actor, { overwrite = false } = {}) {
-  const table = await defaultWeights();
-  const lower = new Map(Object.entries(table).map(([k, v]) => [k.toLowerCase(), v]));
+  await loadStockWeights();
   const updates = []; const updated = []; const unmatched = [];
   for (const item of actor.items) {
     if (['criticalInjury', 'netarch', 'role', 'skill'].includes(item.type)) continue;
-    const have = flagsOf(item);
-    const entry = table[item.name] ?? lower.get(item.name.toLowerCase());
-    const flags = M.flagsFromDefault(entry);
+    const have = ownFlags(item);
+    const flags = stockFor(item);
     if (!flags) { if (!have.weight) unmatched.push(item.name); continue; }
     const u = { _id: item.id };
     if (flags.weight && (overwrite || !have.weight)) u[`flags.${MOD}.weight`] = flags.weight;
@@ -119,6 +162,10 @@ export async function applyDefaultWeights(actor, { overwrite = false } = {}) {
   }
   if (updates.length) await actor.updateEmbeddedDocuments('Item', updates);
   return { updated, unmatched };
+}
+/** Names of this actor's physical items that have neither their own weight nor a stock weight. */
+export function unweighted(actor) {
+  return actor.items.filter((i) => !['criticalInjury', 'netarch', 'role', 'skill', 'cyberware', 'program'].includes(i.type) && flagsOf(i).weight === undefined).map((i) => i.name).sort();
 }
 
 export const dragData = (event) => {

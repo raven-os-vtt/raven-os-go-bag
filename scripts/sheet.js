@@ -4,7 +4,7 @@
  * drag-onto-a-bag packing and a right-click menu. Adds weight and bag settings to the item sheet.
  */
 import * as M from './model.js';
-import { MOD, context, flagsOf, pack, unpack, dragData, esc } from './adapter.js';
+import { MOD, context, flagsOf, ownFlags, isBag, pack, unpack, dragData, esc, unweighted } from './adapter.js';
 import { moveBag } from './transfer.js';
 
 const NON_PHYSICAL = new Set(['criticalInjury', 'netarch', 'role', 'skill']);
@@ -12,6 +12,11 @@ const warn = (r) => { if (r && !r.ok && r.reason) ui.notifications.warn(r.reason
 const barClass = (pct) => (pct > 100 ? 'over' : pct >= 70 ? 'high' : pct >= 40 ? 'mid' : 'low');
 
 /* ---------------- character sheet ---------------- */
+
+/** Which bags are folded shut, per browser (key: actorId.bagId). */
+const FOLD_KEY = `${MOD}.folded`;
+const folded = (() => { try { return new Set(JSON.parse(localStorage.getItem(FOLD_KEY) ?? '[]')); } catch { return new Set(); } })();
+const saveFolded = () => { try { localStorage.setItem(FOLD_KEY, JSON.stringify([...folded])); } catch { /* storage unavailable: keep it for this session */ } };
 
 export function onRenderActorSheet(app, element) {
   try {
@@ -24,67 +29,89 @@ export function onRenderActorSheet(app, element) {
     if (!gear) return;
     const ctx = context(actor);
     gear.querySelector('.rgb-panel')?.remove();
-    gear.prepend(buildPanel(actor, ctx, app.isEditable));
-    decorateRows(gear, ctx);
+    gear.prepend(buildPanel(actor, ctx));
+    decorateRows(gear, ctx, actor, !!app.isEditable);
     bindOnce(app, root);
   } catch (e) { console.error(`[${MOD}] sheet render`, e); }
 }
 
-function buildPanel(actor, ctx, editable) {
+function buildPanel(actor, ctx) {
   const w = M.actorWeight(ctx);
+  const none = unweighted(actor);
   const panel = document.createElement('div');
   panel.className = 'rgb-panel';
-  const bags = M.bagSummaries(ctx);
   panel.innerHTML = `
     <div class="rgb-load ${barClass(w.percentage)}" data-tooltip="Carried weight / capacity">
       <span class="rgb-load-label">LOAD</span>
       <div class="rgb-bar"><div class="rgb-fill" style="width:${Math.min(100, w.percentage)}%"></div></div>
       <span class="rgb-load-num">${M.fmt(w.current)} / ${M.fmt(w.max)}${w.status === 'overweight' ? ' · OVER' : ''}</span>
-    </div>
-    ${bags.map((b) => {
-      const pct = b.data.capacity > 0 ? Math.round((b.load / b.data.capacity) * 100) : 0;
-      const rule = b.data.weightReduction === 1 ? '' : b.data.weightReduction === 0 ? ' · contents weightless' : ` · contents ${Math.round(b.data.weightReduction * 100)}% weight`;
-      return `<div class="rgb-bag" data-rgb-bag="${esc(b.id)}">
-        <div class="rgb-bag-head">
-          <i class="fas fa-${esc(b.data.icon)}"></i>
-          <a class="rgb-open" data-item-id="${esc(b.id)}">${esc(b.name)}</a>
-          <span class="rgb-bag-meta">${esc(M.BAG_TYPES[b.data.bagType])}${rule}</span>
-          <div class="rgb-bar small ${barClass(pct)}"><div class="rgb-fill" style="width:${Math.min(100, pct)}%"></div></div>
-          <span class="rgb-load-num">${M.fmt(b.load)} / ${M.fmt(b.data.capacity)}</span>
-        </div>
-        <ol class="rgb-contents">${b.contents.length ? b.contents.map((c) => `<li>
-            <a class="rgb-open" data-item-id="${esc(c.id)}">${esc(c.name)}${c.qty !== 1 ? ` ×${c.qty}` : ''}</a>
-            <span class="rgb-w">${M.fmt(c.weight)}</span>
-            ${editable ? `<a class="rgb-out" data-item-id="${esc(c.id)}" data-tooltip="Take out"><i class="fas fa-arrow-up-from-bracket"></i></a>` : ''}
-          </li>`).join('') : `<li class="rgb-empty">Empty${editable ? ': drag an item here, or right-click an item' : ''}</li>`}</ol>
-      </div>`;
-    }).join('')}`;
-  panel.addEventListener('click', (ev) => {
-    const out = ev.target.closest('.rgb-out');
-    if (out) { ev.preventDefault(); unpack(actor.items.get(out.dataset.itemId)); return; }
-    const open = ev.target.closest('.rgb-open');
-    if (open) { ev.preventDefault(); actor.items.get(open.dataset.itemId)?.sheet?.render(true); }
-  });
+      ${none.length ? `<span class="rgb-noweight" data-tooltip="No weight set (counts as 0): ${esc(none.join(', '))}. Set one on the item's Settings tab."><i class="fas fa-circle-question"></i> ${none.length}</span>` : ''}
+    </div>`;
   return panel;
 }
 
-function decorateRows(gear, ctx) {
-  for (const row of gear.querySelectorAll('li.item[data-item-id]')) {
-    const item = ctx.byId.get(row.dataset.itemId);
-    if (!item || row.querySelector(':scope > .item-name .rgb-badge')) continue;
+/**
+ * Badges on every row, and each bag's contents moved under the bag's own row (the real rows, so RED's buttons,
+ * drag and installed-item lists keep working). The bag row gets a chevron to fold its contents away.
+ */
+function decorateRows(gear, ctx, actor, editable) {
+  const rows = new Map();
+  for (const row of gear.querySelectorAll('li.item[data-item-id]')) if (!rows.has(row.dataset.itemId)) rows.set(row.dataset.itemId, row);
+  for (const [id, row] of rows) {
+    const item = ctx.byId.get(id);
+    const nameEl = row.querySelector(':scope > .item-name');
+    if (!item || !nameEl || nameEl.querySelector('.rgb-badge')) continue;
     const w = M.computeItem(ctx, item);
-    const bagId = ctx.packedIn.get(item.id);
-    const bag = ctx.bags.get(item.id);
+    const bagId = ctx.packedIn.get(id);
+    const bag = ctx.bags.get(id);
+    if (bagId) row.classList.add('rgb-packed');
+    if (bag) row.dataset.rgbBag = id;
     if (w.hidden && !bagId && !bag) continue;
     const badge = document.createElement('span');
     badge.className = 'rgb-badge';
-    const tip = [`Weight ${M.fmt(w.total)}${w.qty !== 1 ? ` (${M.fmt(w.base)} each)` : ''}`, ...w.reasons].join(' · ');
-    badge.dataset.tooltip = tip;
-    badge.innerHTML = `${bag ? `<i class="fas fa-${esc(bag.data.icon)}"></i> ${M.fmt(M.bagLoad(ctx, item.id))}/${M.fmt(bag.data.capacity)} · ` : ''}${bagId ? `<i class="fas fa-box-archive"></i> ${esc(ctx.bags.get(bagId).item.name)} · ` : ''}${M.fmt(w.total)}`;
-    if (bagId) row.classList.add('rgb-packed');
-    if (bag) row.dataset.rgbBag = item.id;
-    row.querySelector(':scope > .item-name')?.append(badge);
+    badge.dataset.tooltip = [`Weight ${M.fmt(w.total)}${w.qty !== 1 ? ` (${M.fmt(w.base)} each)` : ''}`, ...w.reasons].join(' · ');
+    const load = bag ? `<i class="fas fa-${esc(bag.data.icon)}"></i> ${M.fmt(M.bagLoad(ctx, id))}/${M.fmt(bag.data.capacity)} · ` : '';
+    const out = bagId && editable ? ` <a class="rgb-out" data-item-id="${esc(id)}" data-tooltip="Take out of ${esc(ctx.bags.get(bagId).item.name)}"><i class="fas fa-arrow-up-from-bracket"></i></a>` : '';
+    badge.innerHTML = `${load}${M.fmt(w.total)}${out}`;
+    nameEl.append(badge);
   }
+  for (const [bagId, bag] of ctx.bags) {
+    const bagRow = rows.get(bagId);
+    const nameEl = bagRow?.querySelector(':scope > .item-name');
+    if (!bagRow || !nameEl) continue;
+    const key = `${actor.id}.${bagId}`;
+    const shut = folded.has(key);
+    const kids = [...bag.contents].sort((a, b) => a.name.localeCompare(b.name)).map((c) => rows.get(c.id)).filter(Boolean);
+    const toggle = document.createElement('a');
+    toggle.className = 'rgb-toggle';
+    toggle.dataset.tooltip = kids.length ? `${kids.length} item(s) inside: click to ${shut ? 'show' : 'hide'}` : 'Empty: drag an item here, or right-click an item';
+    toggle.innerHTML = `<i class="fa-solid fa-chevron-up fa-sm${shut ? ' fa-flip-vertical' : ''}"></i><span class="rgb-count">${kids.length}</span>`;
+    nameEl.querySelector('.rgb-badge')?.before(toggle);
+    if (!kids.length) continue;
+    const nest = document.createElement('ol');
+    nest.className = `rgb-nest items-list${shut ? ' rgb-shut' : ''}`;
+    for (const kid of kids) {
+      kid.classList.remove('hide');
+      // RED's drag listener on this row has already run; stop the event so the bag row's listener doesn't replace the data.
+      kid.addEventListener('dragstart', (ev) => ev.stopPropagation());
+      nest.append(kid);
+    }
+    bagRow.append(nest);
+    toggle.addEventListener('click', (ev) => {
+      ev.preventDefault(); ev.stopPropagation();
+      const nowShut = !nest.classList.contains('rgb-shut');
+      nest.classList.toggle('rgb-shut', nowShut);
+      toggle.querySelector('i').classList.toggle('fa-flip-vertical', nowShut);
+      if (nowShut) folded.add(key); else folded.delete(key);
+      saveFolded();
+    });
+  }
+  gear.addEventListener('click', (ev) => {
+    const out = ev.target.closest?.('.rgb-out');
+    if (!out) return;
+    ev.preventDefault(); ev.stopPropagation();
+    unpack(actor.items.get(out.dataset.itemId));
+  }, { once: false, capture: true, signal: (gear._rgbAbort = (gear._rgbAbort?.abort(), new AbortController())).signal });
 }
 
 /**
@@ -103,7 +130,7 @@ function bindBagDrop(app, root) {
     const source = item?.parent;
     const target = app.actor ?? app.document;
     if (!source || source.documentName !== 'Actor' || !target || source.uuid === target.uuid) return;
-    if (item.flags?.[MOD]?.isContainer !== true) return;
+    if (!isBag(item)) return;
     const packed = context(source).bags.get(item.id)?.contents.length ?? 0;
     if (!packed) return;
     ev.preventDefault(); ev.stopImmediatePropagation();
@@ -225,7 +252,8 @@ export function onRenderItemSheet(app, element) {
     const numInput = (key, value, extra = '') => `<input type="number" data-rgb="${key}" value="${esc(value)}" min="0" step="any" ${extra} ${dis}/>`;
     const check = (key, on) => `<input type="checkbox" data-rgb="${key}" ${on ? 'checked' : ''} ${dis}/>`;
     let html = `<li class="rgb-setting rgb-sep"><hr/><span>RAVEN//OS Go-Bag</span></li>`;
-    html += row('Weight', numInput('weight', M.num(f.weight?.value, 0)), 'Weight of one of these, in units.');
+    const stockOnly = ownFlags(item).weight === undefined && f.weight !== undefined;
+    html += row(`Weight${stockOnly ? ' <span class="rgb-stock">(stock)</span>' : ''}`, numInput('weight', M.num(f.weight?.value, 0)), stockOnly ? 'Stock weight from the built-in table. Type a number to give this item its own.' : 'Weight of one of these, in units.');
     if (item.type === 'cyberware') html += row('Carry capacity bonus', numInput('capacityBonus', M.num(f.capacityBonus?.value, 0)), 'Added to the owner\'s capacity while installed.');
     if (item.type === 'itemUpgrade') {
       html += row('Weightless when attached', check('up.weightless', f.upgradeData?.weightlessWhenAttached));

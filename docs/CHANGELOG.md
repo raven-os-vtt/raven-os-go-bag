@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 (2026-12-19)
+- Stock weights apply by themselves: an item with no weight of its own uses the built-in table (by name; then the
+  name without a trailing "(…)"; armor by location; weapons by weapon type). Stock bags (Carryall, Medtech Bag…)
+  are bags automatically. A value set on the item always wins. World setting "Use stock weights" (on).
+- Bag contents are shown under the bag's own row and can be folded away with the chevron (remembered per browser).
+  The separate Bags panel is gone; the LOAD bar stays and shows how many items have no weight.
+- The GM header button "apply stock weights" is removed (no longer needed); `api.applyDefaultWeights` remains.
+
 ## 0.2.0 (2026-12-19)
 - Full-bag moves: a packed bag dropped on another character, mook or Stash moves with everything inside it
   (`transfer.js`). Journaled: copy, verify, then remove the originals; a failure before removal is undone.

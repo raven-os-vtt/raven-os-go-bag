@@ -16,7 +16,7 @@
  *   guard, so originals are deleted in two steps: everything except packed ammo stacks, then those stacks.
  */
 import * as M from './model.js';
-import { MOD, context } from './adapter.js';
+import { MOD, context, isBag } from './adapter.js';
 
 const JOURNAL = 'bagMove';
 const SYS = () => game.system.id;
@@ -122,7 +122,7 @@ function verify(target, plan, bagId) {
     if (exp.mag !== null && (copy.system?.magazine?.value ?? null) !== exp.mag) fail(`${exp.name} arrived with the wrong magazine count.`);
     const nonAmmo = treeOf(copy).filter((k) => k.type !== 'ammo').length;
     if (nonAmmo !== exp.nonAmmo) fail(`${exp.name} arrived with ${nonAmmo} installed item(s) instead of ${exp.nonAmmo}.`);
-    if (root.id === bagId) { if (copy.flags?.[MOD]?.isContainer !== true) fail(`${exp.name} arrived but is no longer a bag.`); }
+    if (root.id === bagId) { if (!isBag(copy)) fail(`${exp.name} arrived but is no longer a bag.`); }
     else if (copy.flags?.[MOD]?.containedIn !== newBagId) fail(`${exp.name} arrived outside the bag.`);
   }
   for (const { gunId, ammoId } of plan.links) {

@@ -1,9 +1,9 @@
 /**
- * RAVEN//OS Go-Bag 0.2.0 — entry point: settings, hooks, API.
+ * RAVEN//OS Go-Bag 0.3.0 — entry point: settings, hooks, API.
  * Forked from MMuton's Cyberpunk RED Weight System 2.4 and rebuilt for Foundry V13 / RED-Core 0.93.
  */
 import * as M from './model.js';
-import { MOD, context, flagsOf, pack, unpack, clearContents, repair, applyDefaultWeights } from './adapter.js';
+import { MOD, context, flagsOf, isBag, pack, unpack, clearContents, repair, applyDefaultWeights, loadStockWeights, unweighted } from './adapter.js';
 import { onRenderActorSheet, onRenderItemSheet } from './sheet.js';
 import { moveBag, planMove, inspectMove, recoverMove, journalOf } from './transfer.js';
 
@@ -16,10 +16,12 @@ Hooks.once('init', () => {
   reg('customCapacity', { name: 'Fixed capacity', hint: 'Used when Carry capacity is set to Fixed number.', type: Number, default: 30 });
   reg('equippedMultiplier', { name: 'Equipped weapons and armor weigh', type: String, choices: { 1: 'Full weight', 0.5: 'Half', 0.33: 'One third', 0: 'Nothing' }, default: '0.33' });
   reg('includeUpgradeWeight', { name: 'Installed upgrades add their weight to the item', type: Boolean, default: true });
+  reg('stockWeights', { name: 'Use stock weights', hint: 'Items without a weight of their own use the built-in table (about 1,100 RED items, matched by name; unnamed guns by weapon type). Stock bags such as the Carryall are bags automatically. A value set on an item always wins.', type: Boolean, default: true });
   reg('excludeOwned', { name: 'Items marked Owned weigh nothing', hint: 'Treats Owned as "left at home".', type: Boolean, default: false });
 });
 
 Hooks.once('ready', () => {
+  loadStockWeights().then(rerender).catch((e) => console.error(`[${MOD}] stock weights failed to load`, e));
   const need = (v) => { if (!v) throw new Error(`[${MOD}] missing argument`); return v; };
   game.modules.get(MOD).api = Object.freeze({
     version: game.modules.get(MOD).version,
@@ -33,6 +35,9 @@ Hooks.once('ready', () => {
     bagOf: (item) => item?.flags?.[MOD]?.containedIn ?? null,
     canPack: (item, bagId) => { const ctx = context(need(item?.parent)); return M.canPack(ctx, ctx.byId.get(item.id), bagId); },
     pack, unpack, repair, applyDefaultWeights,
+    /** Names of physical items with no weight (own or stock). */
+    unweighted: (actor) => unweighted(need(actor)),
+    isBag,
     check: (actor) => M.danglingTags(context(need(actor))),
     /** Move a bag and everything packed in it to another Actor. */
     moveBag: (source, bagId, target) => moveBag(need(source), need(bagId), need(target)),
@@ -49,27 +54,12 @@ Hooks.once('ready', () => {
 Hooks.on('renderActorSheetV2', onRenderActorSheet);
 Hooks.on('renderItemSheetV2', onRenderItemSheet);
 
-// GM tool in the character sheet's header menu: stock weights for this character's items.
-Hooks.on('getHeaderControlsActorSheetV2', (app, controls) => {
-  const actor = app?.document ?? app?.actor;
-  if (!game.user.isGM || actor?.type !== 'character') return;
-  if (app.options?.actions && !app.options.actions.rgbDefaults) {
-    app.options.actions.rgbDefaults = async function () {
-      const a = this.document ?? this.actor;
-      const r = await applyDefaultWeights(a);
-      ui.notifications.info(`Go-Bag: set weights on ${r.updated.length} item(s) of ${a.name}; ${r.unmatched.length} had no stock weight.`);
-      if (r.unmatched.length) console.info(`[${MOD}] no stock weight for:`, r.unmatched);
-    };
-  }
-  if (!controls.some((c) => c.action === 'rgbDefaults')) controls.push({ action: 'rgbDefaults', icon: 'fas fa-weight-hanging', label: 'Go-Bag: apply stock weights', visible: true });
-});
-
 // A copied or moved item keeps its tag only if its bag exists on the new owner (or the caller says the bag is coming too).
 Hooks.on('preCreateItem', (item, data, options) => {
   const bagId = item.flags?.[MOD]?.containedIn;
   if (!bagId || options?.rgbKeepTags) return;
   const bag = item.parent?.items?.get(bagId);
-  if (bag && bag.flags?.[MOD]?.isContainer === true && item.flags?.[MOD]?.isContainer !== true) return;
+  if (bag && isBag(bag) && !isBag(item)) return;
   item.updateSource({ [`flags.${MOD}.-=containedIn`]: null });
 });
 
@@ -90,6 +80,6 @@ Hooks.on('updateItem', (item, changes, options, userId) => {
 });
 Hooks.on('deleteItem', (item, options, userId) => {
   if (userId !== game.user.id || options?.rgbKeepTags || item.parent?.documentName !== 'Actor') return;
-  if (item.flags?.[MOD]?.isContainer !== true) return;
+  if (!isBag(item)) return;
   clearContents(item.parent, item.id).catch((e) => console.warn(`[${MOD}] clear contents`, e));
 });
