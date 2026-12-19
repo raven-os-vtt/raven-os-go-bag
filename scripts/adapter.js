@@ -25,6 +25,16 @@ const WEAPON_TYPE_NAME = { medPistol: 'Medium Pistol', heavyPistol: 'Heavy Pisto
 export async function loadStockWeights() {
   if (TABLE) return TABLE;
   const data = await (await fetch(`modules/${MOD}/data/default-weights.json`)).json();
+  // Our own additions (estimates for items MMuton's table lacks). His entries win where both exist.
+  try {
+    const extra = await (await fetch(`modules/${MOD}/data/extra-weights.json`)).json();
+    for (const [k, v] of Object.entries(extra)) {
+      if (k.startsWith('_')) continue;
+      if (data[k] === undefined) data[k] = v;
+      // His entry exists but has no weight (e.g. Tech Bag: bag settings only): take just the weight from ours.
+      else if (typeof data[k] === 'object' && data[k].weight === undefined) data[k] = { ...data[k], weight: typeof v === 'number' ? v : v?.weight };
+    }
+  } catch (e) { console.warn(`[${MOD}] extra-weights.json not loaded`, e); }
   TABLE_LOWER = new Map(Object.entries(data).map(([k, v]) => [k.toLowerCase(), v]));
   TABLE = data; stockCache.clear();
   return TABLE;
@@ -32,15 +42,45 @@ export async function loadStockWeights() {
 const lookup = (name) => (name ? (TABLE[name] ?? TABLE_LOWER.get(String(name).toLowerCase())) : undefined);
 const entryWeight = (e) => (typeof e === 'number' ? e : (e && typeof e === 'object' && e.weight !== undefined ? M.num(e.weight, 0) : null));
 /**
+ * Last resort: a weight by what kind of thing the item is, so nothing physical weighs nothing just because its
+ * name is unknown. Values follow the stock table's own items of the same kind (RED core packs, 2026-12-19):
+ * armor by Stopping Power, ammo by variety, clothing by slot, drugs, upgrades. Gear has no such rule.
+ * Returns null when there is no rule (the item then shows as having no weight).
+ */
+const AMMO_VARIETY = { arrow: 0.2, battery: 1, grenade: 1, rocket: 2 };
+const CLOTHING_TYPE = { bottoms: 0.2, footwear: 0.2, jacket: 0.2, top: 0.2, hats: 0.1, jewelry: 0.1, mirrorshades: 0.1, glasses: 0, contactLenses: 0 };
+const bodyArmor = (sp) => (sp <= 4 ? 1 : sp <= 7 ? 2 : sp <= 11 ? 3 : sp <= 12 ? 4 : sp <= 13 ? 5 : sp <= 15 ? 6 : 8);
+const headArmor = (sp) => (sp <= 4 ? 0.5 : sp <= 7 ? 1 : sp <= 12 ? 2 : sp <= 15 ? 3 : 4);
+function classWeight(item) {
+  const s = item.system ?? {};
+  switch (item.type) {
+    case 'armor': {
+      if (s.isShield) return 1;
+      let w = 0; let any = false;
+      if (s.isBodyLocation && s.bodyLocation?.sp !== undefined) { w += bodyArmor(M.num(s.bodyLocation.sp, 0)); any = true; }
+      if (s.isHeadLocation && s.headLocation?.sp !== undefined) { w += headArmor(M.num(s.headLocation.sp, 0)); any = true; }
+      return any ? w : null;
+    }
+    case 'ammo': return AMMO_VARIETY[s.variety] ?? 0.1;
+    case 'clothing': return CLOTHING_TYPE[s.type] ?? 0.2;
+    case 'drug': return 0.2;
+    case 'itemUpgrade': return 0.5;
+    case 'cyberdeck': return 1;
+    case 'weapon': return ['martialArts', 'unarmed'].includes(s.weaponType) ? 0 : s.weaponType === 'thrownWeapon' ? 0.5 : null;
+    default: return null;
+  }
+}
+
+/**
  * Stock values for an item, as flag data, or null. Order: exact name; the name without a trailing "(…)" note
  * (for ammo: that class's "(Basic)" rounds instead);
  * armor "<name> (Body)" + "<name> (Head)" for the locations it covers; a weapon's type (so a renamed or
- * exotic pistol weighs what its class weighs).
+ * exotic pistol weighs what its class weighs); finally a weight by kind of item (classWeight).
  */
 export function stockFor(item) {
   if (!TABLE || !item?.name) return null;
   const s = item.system ?? {};
-  const key = `${item.type}|${item.name}|${s.weaponType ?? ''}|${s.isBodyLocation ? 'b' : ''}${s.isHeadLocation ? 'h' : ''}`;
+  const key = `${item.type}|${item.name}|${s.weaponType ?? ''}|${s.isBodyLocation ? `b${s.bodyLocation?.sp ?? ''}` : ''}${s.isHeadLocation ? `h${s.headLocation?.sp ?? ''}` : ''}${s.isShield ? 's' : ''}|${s.variety ?? ''}|${item.type === 'clothing' ? s.type ?? '' : ''}`;
   if (stockCache.has(key)) return stockCache.get(key);
   let out = M.flagsFromDefault(lookup(item.name));
   const base = item.name.replace(/\s*\([^)]*\)\s*$/, '').trim();
@@ -51,6 +91,7 @@ export function stockFor(item) {
     if (parts.length) out = { weight: { value: parts.reduce((a, b) => a + b, 0) } };
   }
   if (!out && item.type === 'weapon') out = M.flagsFromDefault(lookup(WEAPON_TYPE_NAME[s.weaponType]));
+  if (!out) { const w = classWeight(item); if (w !== null) out = { weight: { value: w } }; }
   stockCache.set(key, out ?? null);
   return out ?? null;
 }
@@ -167,7 +208,7 @@ export async function applyDefaultWeights(actor, { overwrite = false } = {}) {
 }
 /** Names of this actor's physical items that have neither their own weight nor a stock weight. */
 export function unweighted(actor) {
-  return actor.items.filter((i) => !['criticalInjury', 'netarch', 'role', 'skill', 'cyberware', 'program'].includes(i.type) && flagsOf(i).weight === undefined).map((i) => i.name).sort();
+  return actor.items.filter((i) => !['criticalInjury', 'netarch', 'role', 'skill', 'cyberware', 'program', 'vehicle'].includes(i.type) && flagsOf(i).weight === undefined).map((i) => i.name).sort();
 }
 
 export const dragData = (event) => {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.3 (2026-12-19)
+- Weight audit of every physical item in the world and its item packs (1,481 distinct items; 621 had no weight).
+- New `data/extra-weights.json`: estimated weights for 236 gear items MMuton's table lacks (ours; edit freely).
+- Weight by kind for anything still unknown: armor by SP, ammo by variety, clothing by slot, drugs 0.2,
+  upgrades 0.5, cyberdecks 1; martial arts and unarmed 0.
+
 ## 0.3.2 (2026-12-19)
 - Carry capacity default is now BODY × 5 (was × 3).
 - LOAD bar colours: neutral up to capacity, yellow when over, orange at 2× capacity, red at 3×.
