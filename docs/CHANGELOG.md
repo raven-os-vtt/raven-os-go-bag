@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.5 (2026-12-19)
+- Drinks stored as drug items (beer, liquor, alcohol, vodka, sake, wine…) weigh 0.4. Other drugs stay at 0.
+- `api.weightSource(item)` says where an item's weight comes from.
+
 ## 0.3.4 (2026-12-19)
 - Drugs weigh nothing (every item of type "drug", including the stock table's 0.2 entries). A weight typed on
   the item still wins.

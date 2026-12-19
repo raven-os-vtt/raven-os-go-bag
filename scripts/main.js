@@ -1,9 +1,9 @@
 /**
- * RAVEN//OS Go-Bag 0.3.4 — entry point: settings, hooks, API.
+ * RAVEN//OS Go-Bag 0.3.5 — entry point: settings, hooks, API.
  * Forked from MMuton's Cyberpunk RED Weight System 2.4 and rebuilt for Foundry V13 / RED-Core 0.93.
  */
 import * as M from './model.js';
-import { MOD, context, flagsOf, isBag, pack, unpack, clearContents, repair, applyDefaultWeights, loadStockWeights, unweighted } from './adapter.js';
+import { MOD, context, flagsOf, isBag, pack, unpack, clearContents, repair, applyDefaultWeights, loadStockWeights, unweighted, weightSource } from './adapter.js';
 import { onRenderActorSheet, onRenderItemSheet } from './sheet.js';
 import { moveBag, planMove, inspectMove, recoverMove, journalOf } from './transfer.js';
 
@@ -38,6 +38,8 @@ Hooks.once('ready', () => {
     /** Names of physical items with no weight (own or stock). */
     unweighted: (actor) => unweighted(need(actor)),
     isBag,
+    /** Where an item's weight comes from (own / stock table / our table / rule / none). */
+    weightSource,
     check: (actor) => M.danglingTags(context(need(actor))),
     /** Move a bag and everything packed in it to another Actor. */
     moveBag: (source, bagId, target) => moveBag(need(source), need(bagId), need(target)),

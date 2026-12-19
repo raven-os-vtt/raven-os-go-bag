@@ -18,7 +18,9 @@ export const settings = () => ({
 });
 
 /* ---- stock weights: MMuton's table, used for any item that has no value of its own ---- */
-let TABLE = null; let TABLE_LOWER = null; const stockCache = new Map();
+let TABLE = null; let TABLE_LOWER = null; const stockCache = new Map(); const srcCache = new Map(); const EXTRA_KEYS = new Set();
+/** Drug-type items that are really a bottle or can of drink. */
+const DRINK = /\b(beer|vodka|sake|liquor|alcohol|wine|whisk(e)?y|rum|tequila|gin|champagne)\b/i;
 const WEAPON_TYPE_NAME = { medPistol: 'Medium Pistol', heavyPistol: 'Heavy Pistol', vHeavyPistol: 'Very Heavy Pistol', smg: 'SMG', heavySmg: 'Heavy SMG',
   shotgun: 'Shotgun', assaultRifle: 'Assault Rifle', sniperRifle: 'Sniper Rifle', bow: 'Bow', grenadeLauncher: 'Grenade Launcher', rocketLauncher: 'Rocket Launcher',
   lightMelee: 'Light Melee', medMelee: 'Medium Melee', heavyMelee: 'Heavy Melee', vHeavyMelee: 'Very Heavy Melee' };
@@ -30,13 +32,13 @@ export async function loadStockWeights() {
     const extra = await (await fetch(`modules/${MOD}/data/extra-weights.json`)).json();
     for (const [k, v] of Object.entries(extra)) {
       if (k.startsWith('_')) continue;
-      if (data[k] === undefined) data[k] = v;
+      if (data[k] === undefined) { data[k] = v; EXTRA_KEYS.add(k.toLowerCase()); }
       // His entry exists but has no weight (e.g. Tech Bag: bag settings only): take just the weight from ours.
-      else if (typeof data[k] === 'object' && data[k].weight === undefined) data[k] = { ...data[k], weight: typeof v === 'number' ? v : v?.weight };
+      else if (typeof data[k] === 'object' && data[k].weight === undefined) { data[k] = { ...data[k], weight: typeof v === 'number' ? v : v?.weight }; EXTRA_KEYS.add(k.toLowerCase()); }
     }
   } catch (e) { console.warn(`[${MOD}] extra-weights.json not loaded`, e); }
   TABLE_LOWER = new Map(Object.entries(data).map(([k, v]) => [k.toLowerCase(), v]));
-  TABLE = data; stockCache.clear();
+  TABLE = data; stockCache.clear(); srcCache.clear();
   return TABLE;
 }
 const lookup = (name) => (name ? (TABLE[name] ?? TABLE_LOWER.get(String(name).toLowerCase())) : undefined);
@@ -81,20 +83,35 @@ export function stockFor(item) {
   const s = item.system ?? {};
   const key = `${item.type}|${item.name}|${s.weaponType ?? ''}|${s.isBodyLocation ? `b${s.bodyLocation?.sp ?? ''}` : ''}${s.isHeadLocation ? `h${s.headLocation?.sp ?? ''}` : ''}${s.isShield ? 's' : ''}|${s.variety ?? ''}|${item.type === 'clothing' ? s.type ?? '' : ''}`;
   if (stockCache.has(key)) return stockCache.get(key);
-  // Drugs weigh nothing (pills, sprays, patches), whatever a table says. A weight typed on the item still wins.
-  if (item.type === 'drug') { const zero = { weight: { value: 0 } }; stockCache.set(key, zero); return zero; }
-  let out = M.flagsFromDefault(lookup(item.name));
+  let out = null; let src = 'none';
+  const tableSrc = (name) => (EXTRA_KEYS.has(String(name).toLowerCase()) ? 'our table' : 'stock table');
   const base = item.name.replace(/\s*\([^)]*\)\s*$/, '').trim();
+  if (item.type === 'drug') {
+    // Drugs weigh nothing (pills, sprays, patches), whatever a table says; a bottle or can of drink weighs 0.4.
+    out = { weight: { value: DRINK.test(item.name) ? 0.4 : 0 } }; src = DRINK.test(item.name) ? 'rule: drink' : 'rule: drugs weigh nothing';
+  }
+  if (!out) { out = M.flagsFromDefault(lookup(item.name)); if (out) src = tableSrc(item.name); }
   // Ammo named "<gun class> (<variant>)" must never fall back to the gun's own entry: use the class's Basic rounds.
-  if (!out && base !== item.name) out = M.flagsFromDefault(item.type === 'ammo' ? lookup(`${base} (Basic)`) : lookup(base));
+  if (!out && base !== item.name) {
+    const alt = item.type === 'ammo' ? `${base} (Basic)` : base;
+    out = M.flagsFromDefault(lookup(alt)); if (out) src = `${tableSrc(alt)}: as "${alt}"`;
+  }
   if (!out && item.type === 'armor') {
     const parts = [s.isBodyLocation ? entryWeight(lookup(`${base} (Body)`)) : null, s.isHeadLocation ? entryWeight(lookup(`${base} (Head)`)) : null].filter((v) => v !== null);
-    if (parts.length) out = { weight: { value: parts.reduce((a, b) => a + b, 0) } };
+    if (parts.length) { out = { weight: { value: parts.reduce((a, b) => a + b, 0) } }; src = `stock table: as "${base}" body/head`; }
   }
-  if (!out && item.type === 'weapon') out = M.flagsFromDefault(lookup(WEAPON_TYPE_NAME[s.weaponType]));
-  if (!out) { const w = classWeight(item); if (w !== null) out = { weight: { value: w } }; }
-  stockCache.set(key, out ?? null);
+  if (!out && item.type === 'weapon') { out = M.flagsFromDefault(lookup(WEAPON_TYPE_NAME[s.weaponType])); if (out) src = `rule: weapon type (${WEAPON_TYPE_NAME[s.weaponType]})`; }
+  if (!out) { const w = classWeight(item); if (w !== null) { out = { weight: { value: w } }; src = `rule: ${item.type} by kind`; } }
+  stockCache.set(key, out ?? null); srcCache.set(key, src);
   return out ?? null;
+}
+/** Where an item's weight comes from: "own", "stock table", "our table", "rule: …" or "none". */
+export function weightSource(item) {
+  if (item?.flags?.[MOD]?.weight !== undefined) return 'own (set on the item)';
+  const s = item.system ?? {};
+  stockFor(item);
+  const key = `${item.type}|${item.name}|${s.weaponType ?? ''}|${s.isBodyLocation ? `b${s.bodyLocation?.sp ?? ''}` : ''}${s.isHeadLocation ? `h${s.headLocation?.sp ?? ''}` : ''}${s.isShield ? 's' : ''}|${s.variety ?? ''}|${item.type === 'clothing' ? s.type ?? '' : ''}`;
+  return srcCache.get(key) ?? 'none';
 }
 
 /** The item's own Go-Bag values (flags), without stock values. */
