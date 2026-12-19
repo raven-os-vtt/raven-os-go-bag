@@ -25,7 +25,7 @@ export const num = (v, fallback = 0) => {
   return Number.isFinite(n) ? n : fallback;
 };
 export const round1 = (v) => Math.round(v * 10) / 10;
-export const fmt = (v) => { const r = round1(v).toFixed(1); return r.endsWith('.0') ? r.slice(0, -2) : r; };
+export const fmt = (v) => { if (v > 0 && v < 0.095) return String(Math.round(v * 100) / 100); const r = round1(v).toFixed(1); return r.endsWith('.0') ? r.slice(0, -2) : r; };
 export const categoryOf = (item) => TYPE_TO_CATEGORY[item.type] || item.type;
 export const isBag = (item) => item?.flags?.isContainer === true;
 export const baseWeight = (item) => Math.max(0, num(item?.flags?.weight?.value, 0));

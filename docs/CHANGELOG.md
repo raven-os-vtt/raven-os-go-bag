@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.6 (2026-12-19)
+- Kieran's weights (weights doc): bullets, shells, slugs and paintballs 0.02 each (0.2 per 10); arrows 0.1;
+  grenades and batteries 0.5; item upgrades 0.2; body armor by SP 2 / 4 / 5 / 6 / 7 / 8 / 10.
+- Ammo, armor (not shields) and upgrades now weigh by kind even when the stock table names them, so one number
+  covers every item of the kind. A weight typed on the item still wins.
+- Weights under 0.1 show two decimals (a single round shows 0.02, not 0).
+
 ## 0.3.5 (2026-12-19)
 - Drinks stored as drug items (beer, liquor, alcohol, vodka, sake, wine…) weigh 0.4. Other drugs stay at 0.
 - `api.weightSource(item)` says where an item's weight comes from.
