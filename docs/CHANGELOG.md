@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 (2026-12-19)
+- Fix: ammo not in the stock table (e.g. "Very Heavy Pistol (Expansive - Rework)") took the weight of the gun it
+  is named after (2 per round). It now uses that class's Basic rounds (0.1 per round).
+
 ## 0.3.0 (2026-12-19)
 - Stock weights apply by themselves: an item with no weight of its own uses the built-in table (by name; then the
   name without a trailing "(…)"; armor by location; weapons by weapon type). Stock bags (Carryall, Medtech Bag…)

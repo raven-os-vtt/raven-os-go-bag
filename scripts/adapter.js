@@ -32,7 +32,8 @@ export async function loadStockWeights() {
 const lookup = (name) => (name ? (TABLE[name] ?? TABLE_LOWER.get(String(name).toLowerCase())) : undefined);
 const entryWeight = (e) => (typeof e === 'number' ? e : (e && typeof e === 'object' && e.weight !== undefined ? M.num(e.weight, 0) : null));
 /**
- * Stock values for an item, as flag data, or null. Order: exact name; the name without a trailing "(…)" note;
+ * Stock values for an item, as flag data, or null. Order: exact name; the name without a trailing "(…)" note
+ * (for ammo: that class's "(Basic)" rounds instead);
  * armor "<name> (Body)" + "<name> (Head)" for the locations it covers; a weapon's type (so a renamed or
  * exotic pistol weighs what its class weighs).
  */
@@ -43,7 +44,8 @@ export function stockFor(item) {
   if (stockCache.has(key)) return stockCache.get(key);
   let out = M.flagsFromDefault(lookup(item.name));
   const base = item.name.replace(/\s*\([^)]*\)\s*$/, '').trim();
-  if (!out && base !== item.name) out = M.flagsFromDefault(lookup(base));
+  // Ammo named "<gun class> (<variant>)" must never fall back to the gun's own entry: use the class's Basic rounds.
+  if (!out && base !== item.name) out = M.flagsFromDefault(item.type === 'ammo' ? lookup(`${base} (Basic)`) : lookup(base));
   if (!out && item.type === 'armor') {
     const parts = [s.isBodyLocation ? entryWeight(lookup(`${base} (Body)`)) : null, s.isHeadLocation ? entryWeight(lookup(`${base} (Head)`)) : null].filter((v) => v !== null);
     if (parts.length) out = { weight: { value: parts.reduce((a, b) => a + b, 0) } };
