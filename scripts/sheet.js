@@ -9,7 +9,8 @@ import { moveBag } from './transfer.js';
 
 const NON_PHYSICAL = new Set(['criticalInjury', 'netarch', 'role', 'skill']);
 const warn = (r) => { if (r && !r.ok && r.reason) ui.notifications.warn(r.reason); return r; };
-const barClass = (pct) => (pct > 100 ? 'over' : pct >= 70 ? 'high' : pct >= 40 ? 'mid' : 'low');
+/** Character load: plain until over capacity, then yellow, orange at 2×, red at 3×. */
+const loadClass = (pct) => (pct > 300 ? 'over3' : pct > 200 ? 'over2' : pct > 100 ? 'over1' : 'ok');
 
 /* ---------------- character sheet ---------------- */
 
@@ -41,7 +42,7 @@ function buildPanel(actor, ctx) {
   const panel = document.createElement('div');
   panel.className = 'rgb-panel';
   panel.innerHTML = `
-    <div class="rgb-load ${barClass(w.percentage)}" data-tooltip="Carried weight / capacity">
+    <div class="rgb-load ${loadClass(w.percentage)}" data-tooltip="Carried weight / capacity${w.percentage > 100 ? ` · ${M.fmt(w.current / w.max)}× capacity` : ''}">
       <span class="rgb-load-label">LOAD</span>
       <div class="rgb-bar"><div class="rgb-fill" style="width:${Math.min(100, w.percentage)}%"></div></div>
       <span class="rgb-load-num">${M.fmt(w.current)} / ${M.fmt(w.max)}${w.status === 'overweight' ? ' · OVER' : ''}</span>

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2 (2026-12-19)
+- Carry capacity default is now BODY × 5 (was × 3).
+- LOAD bar colours: neutral up to capacity, yellow when over, orange at 2× capacity, red at 3×.
+
 ## 0.3.1 (2026-12-19)
 - Fix: ammo not in the stock table (e.g. "Very Heavy Pistol (Expansive - Rework)") took the weight of the gun it
   is named after (2 per round). It now uses that class's Basic rounds (0.1 per round).

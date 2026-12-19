@@ -10,7 +10,7 @@ const setting = (key, fallback) => { try { return game.settings.get(MOD, key); }
 
 export const settings = () => ({
   capacityMode: setting('capacityMode', 'body'),
-  bodyMultiplier: setting('bodyMultiplier', 3),
+  bodyMultiplier: setting('bodyMultiplier', 5),
   customCapacity: setting('customCapacity', 30),
   equippedMultiplier: Number(setting('equippedMultiplier', '0.33')),
   includeUpgradeWeight: setting('includeUpgradeWeight', true),

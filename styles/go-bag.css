@@ -46,3 +46,12 @@ li.item > .rgb-nest > li.item { background: rgba(42, 161, 152, 0.06); }
 .gear-tab-data li.item > .item-name > .rgb-badge, .gear-tab-data li.item > .item-name > .rgb-toggle,
 .gear-tab-data li.item > .item-name:has(.rgb-badge) > .toggle-installed-visibility { flex: 0 0 auto; }
 .rgb-badge { margin-right: 6px; }
+
+/* 0.3.2: load bar colours. Neutral up to capacity; yellow over; orange at 2x; red at 3x. */
+.rgb-load.ok .rgb-fill { background: #6b7a88; }
+.rgb-load.over1 .rgb-fill { background: #f2c230; }
+.rgb-load.over2 .rgb-fill { background: #f28c28; }
+.rgb-load.over3 .rgb-fill { background: #ff2a2a; }
+.rgb-load.over1 .rgb-load-num { color: #f2c230; font-weight: 700; }
+.rgb-load.over2 .rgb-load-num { color: #f28c28; font-weight: 700; }
+.rgb-load.over3 .rgb-load-num { color: #ff2a2a; font-weight: 700; }

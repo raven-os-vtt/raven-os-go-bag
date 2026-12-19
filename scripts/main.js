@@ -1,5 +1,5 @@
 /**
- * RAVEN//OS Go-Bag 0.3.0 — entry point: settings, hooks, API.
+ * RAVEN//OS Go-Bag 0.3.2 — entry point: settings, hooks, API.
  * Forked from MMuton's Cyberpunk RED Weight System 2.4 and rebuilt for Foundry V13 / RED-Core 0.93.
  */
 import * as M from './model.js';
@@ -12,7 +12,7 @@ const rerender = () => { for (const app of foundry.applications.instances.values
 Hooks.once('init', () => {
   const reg = (key, data) => game.settings.register(MOD, key, { scope: 'world', config: true, onChange: rerender, ...data });
   reg('capacityMode', { name: 'Carry capacity', hint: 'BODY × multiplier, or the same fixed number for everyone.', type: String, choices: { body: 'BODY × multiplier', custom: 'Fixed number' }, default: 'body' });
-  reg('bodyMultiplier', { name: 'Capacity multiplier (BODY × N)', type: Number, default: 3, range: { min: 1, max: 10, step: 0.5 } });
+  reg('bodyMultiplier', { name: 'Capacity multiplier (BODY × N)', type: Number, default: 5, range: { min: 1, max: 10, step: 0.5 } });
   reg('customCapacity', { name: 'Fixed capacity', hint: 'Used when Carry capacity is set to Fixed number.', type: Number, default: 30 });
   reg('equippedMultiplier', { name: 'Equipped weapons and armor weigh', type: String, choices: { 1: 'Full weight', 0.5: 'Half', 0.33: 'One third', 0: 'Nothing' }, default: '0.33' });
   reg('includeUpgradeWeight', { name: 'Installed upgrades add their weight to the item', type: Boolean, default: true });
