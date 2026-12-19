@@ -2,17 +2,36 @@
   "id": "raven-os-go-bag",
   "title": "RAVEN//OS — Go-Bag",
   "description": "Carry weight and stuffable bags for Cyberpunk RED: pack gear into a bag, see what you carry, and move a full bag between characters and Stashes. Forked from MMuton's Cyberpunk RED Weight System and rebuilt for Foundry V13 / RED 0.93. No Item Piles.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "authors": [
-    { "name": "Cyberpunk RED campaign custom module (Kieran)" },
-    { "name": "Based on MMuton's Cyberpunk RED Weight System (MMuton)" }
+    {
+      "name": "Cyberpunk RED campaign custom module (Kieran)"
+    },
+    {
+      "name": "Based on MMuton's Cyberpunk RED Weight System (MMuton)"
+    }
   ],
-  "compatibility": { "minimum": "13", "verified": "13.351", "maximum": "13" },
+  "compatibility": {
+    "minimum": "13",
+    "verified": "13.351",
+    "maximum": "13"
+  },
   "relationships": {
     "systems": [
-      { "id": "cyberpunk-red-core", "type": "system", "compatibility": { "minimum": "0.93.0", "verified": "0.93.2" } }
+      {
+        "id": "cyberpunk-red-core",
+        "type": "system",
+        "compatibility": {
+          "minimum": "0.93.0",
+          "verified": "0.93.2"
+        }
+      }
     ]
   },
-  "esmodules": ["scripts/main.js"],
-  "styles": ["styles/go-bag.css"]
+  "esmodules": [
+    "scripts/main.js"
+  ],
+  "styles": [
+    "styles/go-bag.css"
+  ]
 }

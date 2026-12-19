@@ -6,7 +6,7 @@ Forked from **MMuton's Cyberpunk RED Weight System 2.4** (https://github.com/MMu
 The weight rules and the stock weight table (`data/default-weights.json`) are MMuton's; the code was rebuilt for
 RED 0.93's ApplicationV2 sheets. His vehicle-cargo support was dropped.
 
-## What it does (0.1.0)
+## What it does
 - Every item can have a weight (item sheet → Settings → RAVEN//OS Go-Bag).
 - Gear tab: a LOAD bar (carried / capacity), a weight badge on each row.
 - Any item can be made a bag: capacity, what it holds, how much its contents weigh while inside.
@@ -16,15 +16,20 @@ RED 0.93's ApplicationV2 sheets. His vehicle-cargo support was dropped.
 - A packed item is never Equipped: packing an Equipped item makes it Carried; equipping a packed item takes it out.
 - GM: sheet header menu → "Go-Bag: apply stock weights" fills in weights by item name.
 
-## Not in 0.1.0
-- Moving a full bag (bag + contents) to another character or a Stash. Today the bag moves alone and its contents
-  stay behind, untagged. Nothing is lost.
-- Loadout Manager link. Mook and Stash sheet display.
+## Moving a full bag (0.2.0)
+Drag a packed bag onto another character, mook or Stash sheet: the bag and everything in it move together.
+You must own both. What is in the bag stays in the bag: stacks are not merged into the receiver's loose stacks.
+A packed gun arrives loaded with its upgrades; a spare ammo stack moves only if it is in the bag too.
+If a move is interrupted: `game.modules.get('raven-os-go-bag').api.recoverMove(actor)` on the character it left.
+
+## Not yet
+- Loadout Manager link. Mook and Stash sheet display (bags work there, but show no panel).
 
 ## API
 `game.modules.get('raven-os-go-bag').api`: `weight(actor)`, `itemWeight(item)`, `unitWeight(item)`, `bags(actor)`,
 `bagOf(item)`, `canPack(item, bagId)`, `pack(item, bagId)`, `unpack(item)`, `check(actor)`, `repair(actor)`,
-`applyDefaultWeights(actor, {overwrite})`.
+`applyDefaultWeights(actor, {overwrite})`, `moveBag(source, bagId, target)`,
+`canMoveBag(source, bagId, target)`, `inspectMove(actor)`, `recoverMove(actor)`.
 
 ## Data
 Flags under `flags.raven-os-go-bag`: `weight {value}`, `isContainer`, `containerData {containerType, capacity,

@@ -5,6 +5,7 @@
  */
 import * as M from './model.js';
 import { MOD, context, flagsOf, pack, unpack, dragData, esc } from './adapter.js';
+import { moveBag } from './transfer.js';
 
 const NON_PHYSICAL = new Set(['criticalInjury', 'netarch', 'role', 'skill']);
 const warn = (r) => { if (r && !r.ok && r.reason) ui.notifications.warn(r.reason); return r; };
@@ -15,9 +16,11 @@ const barClass = (pct) => (pct > 100 ? 'over' : pct >= 70 ? 'high' : pct >= 40 ?
 export function onRenderActorSheet(app, element) {
   try {
     const actor = app?.actor ?? app?.document;
-    if (actor?.type !== 'character') return;
     const root = element instanceof HTMLElement ? element : element?.[0];
-    const gear = root?.querySelector('.gear-tab-data');
+    if (!actor || actor.documentName !== 'Actor' || !root) return;
+    bindBagDrop(app, root);
+    if (actor.type !== 'character') return;
+    const gear = root.querySelector('.gear-tab-data');
     if (!gear) return;
     const ctx = context(actor);
     gear.querySelector('.rgb-panel')?.remove();
@@ -82,6 +85,33 @@ function decorateRows(gear, ctx) {
     if (bag) row.dataset.rgbBag = item.id;
     row.querySelector(':scope > .item-name')?.append(badge);
   }
+}
+
+/**
+ * Any Actor sheet (character, mook, Stash): a packed bag dropped here from another Actor is moved with its contents
+ * by Go-Bag instead of RED. Capture phase, so it runs before RED's own drop handler. Empty bags and ordinary items
+ * are left to RED.
+ */
+function bindBagDrop(app, root) {
+  if (root.dataset.rgbBagDrop) return;
+  root.dataset.rgbBagDrop = '1';
+  root.addEventListener('drop', (ev) => {
+    const data = dragData(ev);
+    if (data?.type !== 'Item' || typeof data.uuid !== 'string') return;
+    let item = null;
+    try { item = fromUuidSync(data.uuid); } catch { return; }
+    const source = item?.parent;
+    const target = app.actor ?? app.document;
+    if (!source || source.documentName !== 'Actor' || !target || source.uuid === target.uuid) return;
+    if (item.flags?.[MOD]?.isContainer !== true) return;
+    const packed = context(source).bags.get(item.id)?.contents.length ?? 0;
+    if (!packed) return;
+    ev.preventDefault(); ev.stopImmediatePropagation();
+    ui.notifications.info(`Moving ${item.name} and ${packed} packed item(s) to ${target.name}…`);
+    moveBag(source, item.id, target).then((r) => {
+      ui.notifications.info(`${r.bag} moved to ${target.name} with ${r.moved.length} item(s) inside.${r.stays.length ? ` Spare ammo not in the bag stayed with ${source.name}: ${r.stays.join(', ')}.` : ''}`);
+    }).catch((e) => { console.error(`[${MOD}] bag move`, e); ui.notifications.error(e.message, { permanent: true }); });
+  }, true);
 }
 
 /** The sheet's root element survives re-renders, so the delegated listeners are bound once per window. */

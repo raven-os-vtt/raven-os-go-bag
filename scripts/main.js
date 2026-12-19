@@ -1,10 +1,11 @@
 /**
- * RAVEN//OS Go-Bag 0.1.0 — entry point: settings, hooks, API.
+ * RAVEN//OS Go-Bag 0.2.0 — entry point: settings, hooks, API.
  * Forked from MMuton's Cyberpunk RED Weight System 2.4 and rebuilt for Foundry V13 / RED-Core 0.93.
  */
 import * as M from './model.js';
 import { MOD, context, flagsOf, pack, unpack, clearContents, repair, applyDefaultWeights } from './adapter.js';
 import { onRenderActorSheet, onRenderItemSheet } from './sheet.js';
+import { moveBag, planMove, inspectMove, recoverMove, journalOf } from './transfer.js';
 
 const rerender = () => { for (const app of foundry.applications.instances.values()) if (app.document?.documentName === 'Actor') app.render(); };
 
@@ -33,7 +34,15 @@ Hooks.once('ready', () => {
     canPack: (item, bagId) => { const ctx = context(need(item?.parent)); return M.canPack(ctx, ctx.byId.get(item.id), bagId); },
     pack, unpack, repair, applyDefaultWeights,
     check: (actor) => M.danglingTags(context(need(actor))),
+    /** Move a bag and everything packed in it to another Actor. */
+    moveBag: (source, bagId, target) => moveBag(need(source), need(bagId), need(target)),
+    /** Dry run: throws with the reason if the move isn't allowed. */
+    canMoveBag: (source, bagId, target) => { try { planMove(source, bagId, target); return { ok: true }; } catch (e) { return { ok: false, reason: e.message }; } },
+    inspectMove, recoverMove,
   });
+  // Tell an owner about a bag move that was interrupted (e.g. the browser closed mid-move).
+  const stuck = game.actors.filter((a) => a.isOwner && journalOf(a));
+  if (stuck.length) ui.notifications.warn(`Go-Bag: an unfinished bag move on ${stuck.map((a) => a.name).join(', ')}. Fix it with game.modules.get('${MOD}').api.recoverMove(actor), or ask the GM.`, { permanent: true });
   console.info(`[${MOD}] ${game.modules.get(MOD).version} ready.`);
 });
 
