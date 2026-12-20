@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.2 (2026-12-19)
+- Weight chips inside a bag or pocket line up with the chips outside it. Rows inside a bag no longer push
+  their action icons onto a second line on a narrow sheet.
+
 ## 0.5.1 (2026-12-19)
 - Weight chips are neutral (no red edge) and look the same in and out of a bag; the take-out arrow sits next to
   the chip. Chips line up down the list. A weight of 0 is dimmed.

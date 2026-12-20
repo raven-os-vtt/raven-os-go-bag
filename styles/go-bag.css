@@ -63,10 +63,15 @@ li.item > .rgb-nest > li.item { background-color: rgba(94, 246, 255, 0.04); }
  */
 .gear-tab-data.rgb-host li.item > .item-name:first-child:has(.rgb-badge) { flex-basis: 45%; }
 .gear-tab-data.rgb-host li.item:has(> .item-name:first-child .rgb-badge) > .item-detail.gear-data { flex-basis: 28%; overflow: hidden; text-overflow: ellipsis; }
-.gear-tab-data.rgb-host .rgb-nest > li.item > .item-name:first-child { flex-basis: 52%; }
-.gear-tab-data.rgb-host .rgb-nest > li.item > .item-detail.gear-data { flex-basis: 22%; }
-.gear-tab-data.rgb-host .rgb-nest .rgb-nest > li.item > .item-name:first-child { flex-basis: 60%; }
-.gear-tab-data.rgb-host .rgb-nest .rgb-nest > li.item > .item-detail.gear-data { flex-basis: 14%; }
+/*
+ * Rows inside a bag: the same chip column as the rows outside. A nested row starts 26px further right per level
+ * (18 margin + 2 rule + 6 padding) and carries a ~16px take-out arrow after its chip, so its name column is
+ * 45% of the full row, minus the inset, plus the arrow. Same description width as outside, so nothing wraps.
+ */
+.gear-tab-data.rgb-host .rgb-nest > li.item > .item-name:first-child { flex: 0 1 calc(45% + 2px); min-width: 0; }
+.gear-tab-data.rgb-host .rgb-nest .rgb-nest > li.item > .item-name:first-child { flex: 0 1 calc(45% - 11px); }
+.gear-tab-data.rgb-host .rgb-nest .rgb-nest .rgb-nest > li.item > .item-name:first-child { flex: 0 1 calc(45% - 24px); }
+.gear-tab-data.rgb-host .rgb-nest li.item > .item-detail.gear-data { flex: 0 1 28%; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---- right-click menu (house context menu) ---- */
 .rgb-menu { position: fixed; z-index: 10000; width: 250px; padding: 4px; display: flex; flex-direction: column; background: #12070a; color: #f5e9ea; border: 1px solid #ff4655; border-radius: 0;
