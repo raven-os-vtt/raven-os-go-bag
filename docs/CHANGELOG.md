@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.7 (2026-12-19)
+- Upgrades weigh by what they are instead of 0.2 each: underbarrel weapons 1 (grapple gun 0.5), drum magazines
+  0.5, extended magazines 0.3, cyberdeck upgrades and biolocks 0.1, other weapon attachments (Smartgun Link,
+  scopes, silencers, bayonets) 0.2; rebuilds and reworks of the weapon itself 0; vehicle, HQ/gear, clothing and
+  cyberware upgrades 0.
+
 ## 0.3.6 (2026-12-19)
 - Kieran's weights (weights doc): bullets, shells, slugs and paintballs 0.02 each (0.2 per 10); arrows 0.1;
   grenades and batteries 0.5; item upgrades 0.2; body armor by SP 2 / 4 / 5 / 6 / 7 / 8 / 10.

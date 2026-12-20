@@ -54,6 +54,21 @@ const AMMO_VARIETY = { arrow: 0.1, battery: 0.5, grenade: 0.5, rocket: 2 };
 const CLOTHING_TYPE = { bottoms: 0.2, footwear: 0.2, jacket: 0.2, top: 0.2, hats: 0.1, jewelry: 0.1, mirrorshades: 0.1, glasses: 0, contactLenses: 0 };
 const bodyArmor = (sp) => (sp <= 4 ? 2 : sp <= 7 ? 4 : sp <= 11 ? 5 : sp <= 12 ? 6 : sp <= 13 ? 7 : sp <= 15 ? 8 : 10);
 const headArmor = (sp) => (sp <= 4 ? 0.5 : sp <= 7 ? 1 : sp <= 12 ? 2 : sp <= 15 ? 3 : 4);
+/**
+ * Upgrades by what they are (0.3.7, bands agreed with Kieran 2026-12-19). RED's `system.type` says what the upgrade
+ * fits (weapon, cyberdeck, clothing, gear, vehicle, cyberware); within weapon upgrades the name says the rest.
+ */
+function upgradeWeight(name, type) {
+  const n = String(name ?? '');
+  if (['vehicle', 'gear', 'cyberware', 'clothing'].includes(type)) return 0; // vehicle parts, HQ rooms, body mods, tailoring: not carried
+  if (type === 'cyberdeck') return 0.1; // chips and wiring
+  if (/underbarrel/i.test(n)) return /grapple/i.test(n) ? 0.5 : 1;
+  if (/drum magazine/i.test(n)) return 0.5;
+  if (/extended magazine/i.test(n)) return 0.3;
+  if (/biolock|dna lock/i.test(n)) return 0.1;
+  if (/rebuild|internals|\btrim\b|edges|\bcore\b|functionality|folding/i.test(n)) return 0; // reworks of the weapon itself, nothing added
+  return 0.2; // sights, scopes, silencers, bayonets, Smartgun Link, straps…
+}
 function classWeight(item) {
   const s = item.system ?? {};
   switch (item.type) {
@@ -66,7 +81,7 @@ function classWeight(item) {
     }
     case 'ammo': return AMMO_VARIETY[s.variety] ?? 0.02;
     case 'clothing': return CLOTHING_TYPE[s.type] ?? 0.2;
-    case 'itemUpgrade': return 0.2;
+    case 'itemUpgrade': return upgradeWeight(item.name, s.type);
     case 'cyberdeck': return 1;
     case 'weapon': return ['martialArts', 'unarmed'].includes(s.weaponType) ? 0 : s.weaponType === 'thrownWeapon' ? 0.5 : null;
     default: return null;
@@ -82,7 +97,7 @@ function classWeight(item) {
 export function stockFor(item) {
   if (!TABLE || !item?.name) return null;
   const s = item.system ?? {};
-  const key = `${item.type}|${item.name}|${s.weaponType ?? ''}|${s.isBodyLocation ? `b${s.bodyLocation?.sp ?? ''}` : ''}${s.isHeadLocation ? `h${s.headLocation?.sp ?? ''}` : ''}${s.isShield ? 's' : ''}|${s.variety ?? ''}|${item.type === 'clothing' ? s.type ?? '' : ''}`;
+  const key = `${item.type}|${item.name}|${s.weaponType ?? ''}|${s.isBodyLocation ? `b${s.bodyLocation?.sp ?? ''}` : ''}${s.isHeadLocation ? `h${s.headLocation?.sp ?? ''}` : ''}${s.isShield ? 's' : ''}|${s.variety ?? ''}|${['clothing', 'itemUpgrade'].includes(item.type) ? s.type ?? '' : ''}`;
   if (stockCache.has(key)) return stockCache.get(key);
   let out = null; let src = 'none';
   const tableSrc = (name) => (EXTRA_KEYS.has(String(name).toLowerCase()) ? 'our table' : 'stock table');
@@ -117,7 +132,7 @@ export function weightSource(item) {
   if (item?.flags?.[MOD]?.weight !== undefined) return 'own (set on the item)';
   const s = item.system ?? {};
   stockFor(item);
-  const key = `${item.type}|${item.name}|${s.weaponType ?? ''}|${s.isBodyLocation ? `b${s.bodyLocation?.sp ?? ''}` : ''}${s.isHeadLocation ? `h${s.headLocation?.sp ?? ''}` : ''}${s.isShield ? 's' : ''}|${s.variety ?? ''}|${item.type === 'clothing' ? s.type ?? '' : ''}`;
+  const key = `${item.type}|${item.name}|${s.weaponType ?? ''}|${s.isBodyLocation ? `b${s.bodyLocation?.sp ?? ''}` : ''}${s.isHeadLocation ? `h${s.headLocation?.sp ?? ''}` : ''}${s.isShield ? 's' : ''}|${s.variety ?? ''}|${['clothing', 'itemUpgrade'].includes(item.type) ? s.type ?? '' : ''}`;
   return srcCache.get(key) ?? 'none';
 }
 
