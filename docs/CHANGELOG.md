@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0 (2026-12-19)
+- RAVEN//OS house style: LOAD bar, weight chips, right-click menu and the item-sheet heading use the neon HUD look
+  of the Loadout Manager (red chrome, cyan for storage).
+- Bags and pockets stand out in the list: a cyan bar and tint on the row and a cyan capacity chip (4.4/20).
+  Pockets get the same, quieter.
+- Stashes (RED containers): weight chips and bag contents nested under their bag, as on a character's Gear tab.
+  No LOAD bar there.
+- The right-click menu no longer lists pockets that can't take the item.
+
 ## 0.4.3 (2026-12-19)
 - Title is now "RAVEN//OS — Go-Bag: Weight & Bags". The module ID stays `raven-os-go-bag`, so no data changes.
 

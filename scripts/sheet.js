@@ -25,13 +25,15 @@ export function onRenderActorSheet(app, element) {
     const root = element instanceof HTMLElement ? element : element?.[0];
     if (!actor || actor.documentName !== 'Actor' || !root) return;
     bindBagDrop(app, root);
-    if (actor.type !== 'character') return;
-    const gear = root.querySelector('.gear-tab-data');
-    if (!gear) return;
+    // Characters: the Gear tab, with the LOAD bar. Stashes and other RED containers: the item list, no LOAD bar.
+    const host = actor.type === 'character' ? root.querySelector('.gear-tab-data')
+      : actor.type === 'container' ? root.querySelector('.container-sheet .right-content') : null;
+    if (!host) return;
+    host.classList.add('rgb-host');
     const ctx = context(actor);
-    gear.querySelector('.rgb-panel')?.remove();
-    gear.prepend(buildPanel(actor, ctx));
-    decorateRows(gear, ctx, actor, !!app.isEditable);
+    host.querySelector('.rgb-panel')?.remove();
+    if (actor.type === 'character') host.prepend(buildPanel(actor, ctx));
+    decorateRows(host, ctx, actor, !!app.isEditable);
     bindOnce(app, root);
   } catch (e) { console.error(`[${MOD}] sheet render`, e); }
 }
@@ -60,25 +62,32 @@ function decorateRows(gear, ctx, actor, editable) {
   for (const row of gear.querySelectorAll('li.item[data-item-id]')) if (!rows.has(row.dataset.itemId)) rows.set(row.dataset.itemId, row);
   for (const [id, row] of rows) {
     const item = ctx.byId.get(id);
-    const nameEl = row.querySelector(':scope > .item-name');
+    const nameEl = row.querySelector(':scope > .item-name') ?? row.querySelector('.item-name');
     if (!item || !nameEl || nameEl.querySelector('.rgb-badge')) continue;
     const w = M.computeItem(ctx, item);
     const bagId = ctx.packedIn.get(id);
     const bag = ctx.bags.get(id);
     if (bagId) row.classList.add('rgb-packed');
-    if (bag) row.dataset.rgbBag = id;
+    if (bag) { row.dataset.rgbBag = id; row.dataset.rgbKind = bag.item.type === 'clothing' ? 'pockets' : 'bag'; }
     if (w.hidden && !bagId && !bag) continue;
     const badge = document.createElement('span');
     badge.className = 'rgb-badge';
     badge.dataset.tooltip = [`Weight ${M.fmt(w.total)}${w.qty !== 1 ? ` (${M.fmt(w.base)} each)` : ''}`, ...w.reasons].join(' · ');
-    const load = bag ? `<i class="fas fa-${esc(bag.data.icon)}"></i> ${M.fmt(M.bagLoad(ctx, id))}/${M.fmt(bag.data.capacity)} · ` : '';
-    const out = bagId && editable ? ` <a class="rgb-out" data-item-id="${esc(id)}" data-tooltip="Take out of ${esc(ctx.bags.get(bagId).item.name)}"><i class="fas fa-arrow-up-from-bracket"></i></a>` : '';
-    badge.innerHTML = `${load}${M.fmt(w.total)}${out}`;
+    const out = bagId && editable ? ` <a class="rgb-out" data-item-id="${esc(id)}" data-tooltip="Take out of ${esc(ctx.bags.get(bagId).item.name)}" aria-label="Take out of ${esc(ctx.bags.get(bagId).item.name)}"><i class="fas fa-arrow-up-from-bracket"></i></a>` : '';
+    badge.innerHTML = `${M.fmt(w.total)}${out}`;
+    if (bag) {
+      // Its own chip, so anything that can hold something stands out in the list.
+      const cap = document.createElement('span');
+      cap.className = 'rgb-cap';
+      cap.dataset.tooltip = `${bag.item.type === 'clothing' ? 'Pockets' : 'Bag'}: holds ${M.fmt(M.bagLoad(ctx, id))} of ${M.fmt(bag.data.capacity)}${bag.data.weightReduction !== 1 ? ` · contents count ${Math.round(bag.data.weightReduction * 100)}%` : ''}`;
+      cap.innerHTML = `<i class="fas fa-${esc(bag.data.icon)}"></i> ${M.fmt(M.bagLoad(ctx, id))}/${M.fmt(bag.data.capacity)}`;
+      nameEl.append(cap);
+    }
     nameEl.append(badge);
   }
   for (const [bagId, bag] of ctx.bags) {
     const bagRow = rows.get(bagId);
-    const nameEl = bagRow?.querySelector(':scope > .item-name');
+    const nameEl = bagRow?.querySelector(':scope > .item-name') ?? bagRow?.querySelector('.item-name');
     if (!bagRow || !nameEl) continue;
     const key = `${actor.id}.${bagId}`;
     const shut = folded.has(key);
@@ -87,7 +96,7 @@ function decorateRows(gear, ctx, actor, editable) {
     toggle.className = 'rgb-toggle';
     toggle.dataset.tooltip = kids.length ? `${kids.length} item(s) inside: click to ${shut ? 'show' : 'hide'}` : 'Empty: drag an item here, or right-click an item';
     toggle.innerHTML = `<i class="fa-solid fa-chevron-up fa-sm${shut ? ' fa-flip-vertical' : ''}"></i><span class="rgb-count">${kids.length}</span>`;
-    nameEl.querySelector('.rgb-badge')?.before(toggle);
+    (nameEl.querySelector('.rgb-cap') ?? nameEl.querySelector('.rgb-badge'))?.before(toggle);
     if (!kids.length) continue;
     const nest = document.createElement('ol');
     nest.className = `rgb-nest items-list${shut ? ' rgb-shut' : ''}`;
@@ -158,7 +167,7 @@ function bindOnce(app, root) {
   root.addEventListener('drop', (ev) => {
     root.querySelectorAll('.rgb-drop').forEach((el) => el.classList.remove('rgb-drop'));
     if (!app.isEditable) return;
-    const gear = ev.target.closest?.('.gear-tab-data');
+    const gear = ev.target.closest?.('.rgb-host');
     if (!gear) return;
     const item = ownItem(ev);
     if (!item) return;
@@ -174,7 +183,7 @@ function bindOnce(app, root) {
     }
   }, true);
   root.addEventListener('dragover', (ev) => {
-    const bagEl = ev.target.closest?.('.gear-tab-data [data-rgb-bag]');
+    const bagEl = ev.target.closest?.('.rgb-host [data-rgb-bag]');
     root.querySelectorAll('.rgb-drop').forEach((el) => { if (el !== bagEl) el.classList.remove('rgb-drop'); });
     if (bagEl) { bagEl.classList.add('rgb-drop'); ev.preventDefault(); }
   }, true);
@@ -183,7 +192,7 @@ function bindOnce(app, root) {
   }
   root.addEventListener('contextmenu', (ev) => {
     if (!app.isEditable) return;
-    const row = ev.target.closest?.('.gear-tab-data li.item[data-item-id]');
+    const row = ev.target.closest?.('.rgb-host li.item[data-item-id]');
     if (!row) return;
     const actor = actorOf();
     const item = actor.items.get(row.dataset.itemId);
@@ -205,7 +214,8 @@ function menuEntries(actor, item) {
   for (const [bagId, bag] of ctx.bags) {
     if (bagId === current || bagId === item.id) continue;
     const check = M.canPack(ctx, snap, bagId);
-    entries.push({ icon: bag.data.icon, label: `${current ? 'Move to' : 'Put in'} ${bag.item.name}`, disabled: !check.ok, hint: check.reason, run: () => pack(item, bagId).then(warn) });
+    if (!check.ok && bag.item.type === 'clothing') continue; // pockets that can't take it aren't worth a menu line
+    entries.push({ icon: bag.data.icon, cls: 'cyan', label: `${current ? 'Move to' : 'Put in'} ${bag.item.name}`, disabled: !check.ok, hint: check.reason, run: () => pack(item, bagId).then(warn) });
   }
   return entries;
 }
@@ -217,7 +227,7 @@ function showMenu(x, y, title, entries) {
   const menu = document.createElement('div');
   menu.className = 'rgb-menu';
   menu.setAttribute('role', 'menu');
-  menu.innerHTML = `<div class="rgb-menu-title">${esc(title)}</div>${entries.map((e, i) => `<button type="button" role="menuitem" data-i="${i}" ${e.disabled ? 'disabled' : ''} ${e.hint ? `data-tooltip="${esc(e.hint)}"` : ''}><i class="fas fa-${esc(e.icon)}"></i> ${esc(e.label)}</button>`).join('')}`;
+  menu.innerHTML = `<div class="rgb-menu-title">${esc(title)}</div>${entries.map((e, i) => `<button type="button" role="menuitem" class="${e.cls ?? ''}" data-i="${i}" ${e.disabled ? 'disabled' : ''} ${e.hint ? `data-tooltip="${esc(e.hint)}"` : ''}><i class="fas fa-${esc(e.icon)}"></i> ${esc(e.label)}</button>`).join('')}<p>Packing only tags the item. It stays on this sheet.</p>`;
   document.body.append(menu);
   const r = menu.getBoundingClientRect();
   menu.style.left = `${Math.max(4, Math.min(x, window.innerWidth - r.width - 4))}px`;
