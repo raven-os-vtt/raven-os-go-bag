@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.4 (2026-12-20)
+- Fix: on ammo and drug rows the weight chip and take-out arrow dropped below the name. They now sit on the row like everywhere else.
+
 ## 0.5.3 (2026-12-19)
 - Stash sheets: weight chips line up inside bags too, and names get more room.
 - Right-click menu: no line for a bag of the wrong kind or a bag that sits inside the item.

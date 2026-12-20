@@ -52,6 +52,8 @@ li.item > .rgb-nest.rgb-shut { display: none; }
 li.item > .rgb-nest > li.item { background-color: rgba(94, 246, 255, 0.04); }
 
 /* keep the chips and chevrons visible on narrow rows: the name gives way first */
+/* RED's ammo and drug rows don't make the name cell a flex row, so the chips fell onto a second line there. */
+.rgb-host li.item > .item-name:first-child:has(.rgb-badge) { display: flex; flex-wrap: nowrap; align-items: center; }
 .rgb-host li.item > .item-name:first-child:has(.rgb-badge) > a.name { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rgb-host li.item > .item-name:first-child:has(.rgb-badge) > a.name > .item-thumb { flex: 0 0 auto; }
 .rgb-host li.item > .item-name > .rgb-badge, .rgb-host li.item > .item-name > .rgb-cap, .rgb-host li.item > .item-name > .rgb-toggle, .rgb-host li.item > .item-name > .rgb-out,
