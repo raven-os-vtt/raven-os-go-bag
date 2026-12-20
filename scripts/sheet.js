@@ -277,7 +277,7 @@ export function onRenderItemSheet(app, element) {
       el.addEventListener('change', (ev) => {
         ev.stopPropagation(); // keep RED's submit-on-change form out of it; these fields are not part of its form data
         const key = el.dataset.rgb; const v = el.type === 'checkbox' ? el.checked : el.value;
-        const cd = { containerType: bag.bagType, capacity: bag.capacity, weightReduction: bag.weightReduction, icon: f.containerData?.icon ?? 'fa:box-open', maxItem: bag.maxItem, concealableOnly: bag.concealableOnly };
+        const cd = { containerType: bag.bagType, capacity: bag.capacity, weightReduction: bag.weightReduction, icon: f.containerData?.icon ?? 'fa:box-open', maxItem: bag.maxItem, maxBag: bag.maxBag, concealableOnly: bag.concealableOnly };
         const up = { weightlessWhenAttached: !!f.upgradeData?.weightlessWhenAttached, additionalWeight: M.num(f.upgradeData?.additionalWeight, 0), additionalWeightPercent: !!f.upgradeData?.additionalWeightPercent };
         let update = null;
         if (key === 'weight') update = { [`${F}.weight`]: { value: Math.max(0, M.num(v, 0)) } };
@@ -290,7 +290,7 @@ export function onRenderItemSheet(app, element) {
         } else if (key === 'isBag') update = v ? { [`${F}.isContainer`]: true, [`${F}.containerData`]: cd } : { [`${F}.isContainer`]: false };
         else if (key === 'bag.type') update = { [`${F}.containerData`]: { ...cd, containerType: v, weightReduction: v === 'multi' ? 1 : 0 } };
         else if (key === 'bag.capacity') update = { [`${F}.containerData`]: { ...cd, capacity: Math.max(0, M.num(v, 0)) } };
-        else if (key === 'bag.maxItem') update = { [`${F}.containerData`]: { ...cd, maxItem: Math.max(0, M.num(v, 0)) } };
+        else if (key === 'bag.maxItem') update = { [`${F}.containerData`]: { ...cd, maxItem: Math.max(0, M.num(v, 0)), maxBag: Math.min(bag.maxBag, Math.max(0, M.num(v, 0))) } };
         else if (key === 'bag.concealable') update = { [`${F}.containerData`]: { ...cd, concealableOnly: !!v } };
         else if (key === 'bag.reduction') update = { [`${F}.containerData`]: { ...cd, weightReduction: Math.min(1, Math.max(0, M.num(v, 100) / 100)) } };
         if (update) item.update(update);

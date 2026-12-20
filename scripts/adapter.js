@@ -143,7 +143,7 @@ export const ownFlags = (item) => {
 };
 /**
  * Pockets (0.4.0): clothing holds a little, by clothing type. Same for every style, except Nomad Leathers boots.
- * Nothing heavier than 1 fits, weapons must be concealable, contents count 95%. Kieran's numbers, 2026-12-19.
+ * Nothing heavier than 1 fits (no bag heavier than 0.5), weapons must be concealable, contents count 95%. Kieran's numbers, 2026-12-19.
  */
 const POCKETS = { jacket: 3, bottoms: 2, top: 0.5 };
 export function pocketData(item) {
@@ -151,7 +151,7 @@ export function pocketData(item) {
   const s = item.system ?? {};
   const capacity = POCKETS[s.type] ?? (s.type === 'footwear' && s.style === 'nomadLeathers' ? 0.5 : 0);
   if (!capacity) return null;
-  return { containerType: 'multi', capacity, weightReduction: 0.95, icon: s.type === 'footwear' ? 'fa:shoe-prints' : 'fa:shirt', maxItem: 1, concealableOnly: true };
+  return { containerType: 'multi', capacity, weightReduction: 0.95, icon: s.type === 'footwear' ? 'fa:shoe-prints' : 'fa:shirt', maxItem: 1, maxBag: 0.5, concealableOnly: true };
 }
 /** The values in force for an item: its own, with stock values filling in whatever it doesn't set itself. */
 export const flagsOf = (item) => {

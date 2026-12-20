@@ -44,6 +44,8 @@ export function bagData(item) {
     icon: String(raw.icon || 'fa:box-open').replace(/^fa:/, ''),
     // Pockets: the heaviest single item that fits (0 = no limit), and whether weapons must be concealable.
     maxItem: Math.max(0, num(raw.maxItem, 0)),
+    // Heaviest bag that fits (pockets: 0.5, so a ChipVault goes in but a Carryall doesn't). Defaults to maxItem.
+    maxBag: Math.max(0, num(raw.maxBag, num(raw.maxItem, 0))),
     concealableOnly: raw.concealableOnly === true,
   };
 }
@@ -179,6 +181,9 @@ export function canPack(ctx, item, bagId) {
   // Size limit (pockets): the item's own weight, without installed upgrades or, for a bag, its contents.
   if (bag.data.maxItem > 0 && baseWeight(item) > bag.data.maxItem + 1e-9) {
     return { ok: false, reason: `${item.name} is too big for ${bag.item.name} (nothing heavier than ${fmt(bag.data.maxItem)}).` };
+  }
+  if (isBag(item) && bag.data.maxBag > 0 && baseWeight(item) > bag.data.maxBag + 1e-9) {
+    return { ok: false, reason: `${item.name} is too big a bag for ${bag.item.name} (no bag heavier than ${fmt(bag.data.maxBag)}).` };
   }
   if (bag.data.concealableOnly && item.type === 'weapon' && item.concealable === false) {
     return { ok: false, reason: `${item.name} isn't concealable, so it doesn't fit in ${bag.item.name}.` };

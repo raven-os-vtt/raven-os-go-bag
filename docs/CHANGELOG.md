@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.1 (2026-12-19)
+- Pockets take no bag heavier than 0.5: a ChipVault fits, a Carryall doesn't.
+
 ## 0.4.0 (2026-12-19)
 - Bags can go inside bags, to any depth. A bag can't go inside itself or something it holds. An inner bag counts
   with everything in it toward the outer bag's capacity; weight reductions stack. Moving the outer bag to another
