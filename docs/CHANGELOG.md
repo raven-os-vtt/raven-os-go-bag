@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.2 (2026-12-19)
+- Bag rows and nested rows give the item name more room (the description column gives way).
+
 ## 0.4.1 (2026-12-19)
 - Pockets take no bag heavier than 0.5: a ChipVault fits, a Carryall doesn't.
 

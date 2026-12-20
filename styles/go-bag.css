@@ -55,3 +55,12 @@ li.item > .rgb-nest > li.item { background: rgba(42, 161, 152, 0.06); }
 .rgb-load.over1 .rgb-load-num { color: #f2c230; font-weight: 700; }
 .rgb-load.over2 .rgb-load-num { color: #f28c28; font-weight: 700; }
 .rgb-load.over3 .rgb-load-num { color: #ff2a2a; font-weight: 700; }
+
+/* 0.4.2: more room for the name on bag rows and nested rows; the description column gives way (RED: name 33%, description 40%). */
+.gear-tab-data li.item[data-rgb-bag] > .item-name { flex-basis: 45%; }
+.gear-tab-data li.item[data-rgb-bag] > .item-detail.gear-data { flex-basis: 28%; }
+.gear-tab-data .rgb-nest > li.item > .item-name { flex-basis: 52%; }
+.gear-tab-data .rgb-nest > li.item > .item-detail.gear-data { flex-basis: 22%; }
+.gear-tab-data .rgb-nest .rgb-nest > li.item > .item-name { flex-basis: 60%; }
+.gear-tab-data .rgb-nest .rgb-nest > li.item > .item-detail.gear-data { flex-basis: 14%; }
+.gear-tab-data .rgb-nest > li.item > .item-detail.gear-data { overflow: hidden; text-overflow: ellipsis; }
