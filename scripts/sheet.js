@@ -223,7 +223,9 @@ function menuEntries(actor, item) {
   for (const [bagId, bag] of ctx.bags) {
     if (bagId === current || bagId === item.id) continue;
     const check = M.canPack(ctx, snap, bagId);
-    if (!check.ok && bag.item.type === 'clothing') continue; // pockets that can't take it aren't worth a menu line
+    // Only offer what could work, or what is merely full: no line for pockets that can't take it, bags of the
+    // wrong kind, or a bag that sits inside this one.
+    if (!check.ok && (bag.item.type === 'clothing' || !bag.data.allowed.includes(M.categoryOf(snap)) || M.ancestors(ctx, bagId).includes(item.id))) continue;
     entries.push({ icon: bag.data.icon, cls: 'cyan', label: `${current ? 'Move to' : 'Put in'} ${bag.item.name}`, disabled: !check.ok, hint: check.reason, run: () => pack(item, bagId).then(warn) });
   }
   return entries;

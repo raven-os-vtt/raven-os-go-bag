@@ -73,6 +73,12 @@ li.item > .rgb-nest > li.item { background-color: rgba(94, 246, 255, 0.04); }
 .gear-tab-data.rgb-host .rgb-nest .rgb-nest .rgb-nest > li.item > .item-name:first-child { flex: 0 1 calc(45% - 24px); }
 .gear-tab-data.rgb-host .rgb-nest li.item > .item-detail.gear-data { flex: 0 1 28%; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
+/* Stash sheets (RED: four columns, 2:1:2:1): the same idea, measured on the container sheet. */
+.right-content.rgb-host li.item > .item-name:first-child:has(.rgb-badge) { flex: 0 0 40%; min-width: 0; }
+.right-content.rgb-host .rgb-nest > li.item > .item-name:first-child { flex: 0 0 calc(40% - 1px); }
+.right-content.rgb-host .rgb-nest .rgb-nest > li.item > .item-name:first-child { flex: 0 0 calc(40% - 14px); }
+.right-content.rgb-host .rgb-nest .rgb-nest .rgb-nest > li.item > .item-name:first-child { flex: 0 0 calc(40% - 27px); }
+
 /* ---- right-click menu (house context menu) ---- */
 .rgb-menu { position: fixed; z-index: 10000; width: 250px; padding: 4px; display: flex; flex-direction: column; background: #12070a; color: #f5e9ea; border: 1px solid #ff4655; border-radius: 0;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7), 0 0 16px rgba(255, 70, 85, 0.3); font: 500 12px Inter, system-ui, sans-serif; }

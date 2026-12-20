@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.3 (2026-12-19)
+- Stash sheets: weight chips line up inside bags too, and names get more room.
+- Right-click menu: no line for a bag of the wrong kind or a bag that sits inside the item.
+
 ## 0.5.2 (2026-12-19)
 - Weight chips inside a bag or pocket line up with the chips outside it. Rows inside a bag no longer push
   their action icons onto a second line on a narrow sheet.
