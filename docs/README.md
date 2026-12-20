@@ -1,4 +1,4 @@
-# RAVEN//OS — Go-Bag
+# RAVEN//OS — Go-Bag: Weight & Bags
 
 Carry weight and stuffable bags for Cyberpunk RED (Foundry V13, RED-Core 0.93.x). No Item Piles.
 

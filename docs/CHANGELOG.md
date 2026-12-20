@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.3 (2026-12-19)
+- Title is now "RAVEN//OS — Go-Bag: Weight & Bags". The module ID stays `raven-os-go-bag`, so no data changes.
+
 ## 0.4.2 (2026-12-19)
 - Bag rows and nested rows give the item name more room (the description column gives way).
 
