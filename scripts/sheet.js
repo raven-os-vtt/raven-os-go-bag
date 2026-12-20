@@ -198,12 +198,12 @@ function bindOnce(app, root) {
 function menuEntries(actor, item) {
   const ctx = context(actor);
   const snap = ctx.byId.get(item.id);
-  if (!snap || ctx.bags.has(item.id)) return [];
+  if (!snap) return [];
   const current = ctx.packedIn.get(item.id);
   const entries = [];
   if (current) entries.push({ icon: 'arrow-up-from-bracket', label: `Take out of ${ctx.bags.get(current).item.name}`, run: () => unpack(item) });
   for (const [bagId, bag] of ctx.bags) {
-    if (bagId === current) continue;
+    if (bagId === current || bagId === item.id) continue;
     const check = M.canPack(ctx, snap, bagId);
     entries.push({ icon: bag.data.icon, label: `${current ? 'Move to' : 'Put in'} ${bag.item.name}`, disabled: !check.ok, hint: check.reason, run: () => pack(item, bagId).then(warn) });
   }
@@ -266,6 +266,8 @@ export function onRenderItemSheet(app, element) {
         html += row('Holds', `<select data-rgb="bag.type" ${dis}>${Object.entries(M.BAG_TYPES).map(([k, v]) => `<option value="${k}" ${k === bag.bagType ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>`);
         html += row('Bag capacity', numInput('bag.capacity', bag.capacity), 'How much weight fits inside, before any reduction.');
         html += row('Contents count as (% of weight)', numInput('bag.reduction', Math.round(bag.weightReduction * 100), 'max="100" step="5"'), '100 = full weight, 50 = half, 0 = weightless while inside.');
+        html += row('Largest item that fits', numInput('bag.maxItem', bag.maxItem), 'Heaviest single item that fits (its own weight, without upgrades). 0 = no limit. Pockets use 1.');
+        html += row('Weapons must be concealable', check('bag.concealable', bag.concealableOnly), 'Pockets: only weapons RED marks as concealable fit.');
       }
     }
     list.insertAdjacentHTML('beforeend', html);
@@ -275,7 +277,7 @@ export function onRenderItemSheet(app, element) {
       el.addEventListener('change', (ev) => {
         ev.stopPropagation(); // keep RED's submit-on-change form out of it; these fields are not part of its form data
         const key = el.dataset.rgb; const v = el.type === 'checkbox' ? el.checked : el.value;
-        const cd = { containerType: bag.bagType, capacity: bag.capacity, weightReduction: bag.weightReduction, icon: f.containerData?.icon ?? 'fa:box-open' };
+        const cd = { containerType: bag.bagType, capacity: bag.capacity, weightReduction: bag.weightReduction, icon: f.containerData?.icon ?? 'fa:box-open', maxItem: bag.maxItem, concealableOnly: bag.concealableOnly };
         const up = { weightlessWhenAttached: !!f.upgradeData?.weightlessWhenAttached, additionalWeight: M.num(f.upgradeData?.additionalWeight, 0), additionalWeightPercent: !!f.upgradeData?.additionalWeightPercent };
         let update = null;
         if (key === 'weight') update = { [`${F}.weight`]: { value: Math.max(0, M.num(v, 0)) } };
@@ -288,6 +290,8 @@ export function onRenderItemSheet(app, element) {
         } else if (key === 'isBag') update = v ? { [`${F}.isContainer`]: true, [`${F}.containerData`]: cd } : { [`${F}.isContainer`]: false };
         else if (key === 'bag.type') update = { [`${F}.containerData`]: { ...cd, containerType: v, weightReduction: v === 'multi' ? 1 : 0 } };
         else if (key === 'bag.capacity') update = { [`${F}.containerData`]: { ...cd, capacity: Math.max(0, M.num(v, 0)) } };
+        else if (key === 'bag.maxItem') update = { [`${F}.containerData`]: { ...cd, maxItem: Math.max(0, M.num(v, 0)) } };
+        else if (key === 'bag.concealable') update = { [`${F}.containerData`]: { ...cd, concealableOnly: !!v } };
         else if (key === 'bag.reduction') update = { [`${F}.containerData`]: { ...cd, weightReduction: Math.min(1, Math.max(0, M.num(v, 100) / 100)) } };
         if (update) item.update(update);
       });

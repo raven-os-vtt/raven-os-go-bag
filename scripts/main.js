@@ -1,5 +1,5 @@
 /**
- * RAVEN//OS Go-Bag 0.3.7 — entry point: settings, hooks, API.
+ * RAVEN//OS Go-Bag 0.4.0 — entry point: settings, hooks, API.
  * Forked from MMuton's Cyberpunk RED Weight System 2.4 and rebuilt for Foundry V13 / RED-Core 0.93.
  */
 import * as M from './model.js';
@@ -17,6 +17,7 @@ Hooks.once('init', () => {
   reg('equippedMultiplier', { name: 'Equipped weapons and armor weigh', type: String, choices: { 1: 'Full weight', 0.5: 'Half', 0.33: 'One third', 0: 'Nothing' }, default: '0.33' });
   reg('includeUpgradeWeight', { name: 'Installed upgrades add their weight to the item', type: Boolean, default: true });
   reg('stockWeights', { name: 'Use stock weights', hint: 'Items without a weight of their own use the built-in tables (matched by name), then a weight for their kind (guns by weapon type, armor by SP, ammo by variety, clothing by slot). Stock bags such as the Carryall are bags automatically. A value set on an item always wins.', type: Boolean, default: true });
+  reg('clothingPockets', { name: 'Clothing has pockets', hint: 'Jackets hold 3, bottoms 2, tops 0.5 (Nomad Leathers boots 0.5). Nothing heavier than 1 fits, weapons must be concealable, contents count 95%. Change one item on its Settings tab.', type: Boolean, default: true });
   reg('excludeOwned', { name: 'Items marked Owned weigh nothing', hint: 'Treats Owned as "left at home".', type: Boolean, default: false });
 });
 
@@ -61,17 +62,17 @@ Hooks.on('preCreateItem', (item, data, options) => {
   const bagId = item.flags?.[MOD]?.containedIn;
   if (!bagId || options?.rgbKeepTags) return;
   const bag = item.parent?.items?.get(bagId);
-  if (bag && isBag(bag) && !isBag(item)) return;
+  if (bag && isBag(bag)) return;
   item.updateSource({ [`flags.${MOD}.-=containedIn`]: null });
 });
 
-// Equipping a packed item takes it out of its bag. An item that becomes a bag can't stay packed.
+// Equipping a packed item takes it out of its bag.
 Hooks.on('preUpdateItem', (item, changes) => {
   if (item.flags?.[MOD]?.containedIn === undefined) return;
   const f = foundry.utils.getProperty(changes, `flags.${MOD}`) ?? {};
   if ('containedIn' in f || '-=containedIn' in f) return;
   const equipping = foundry.utils.getProperty(changes, 'system.equipped') === 'equipped' && item.system?.equipped !== 'equipped';
-  if (equipping || f.isContainer === true) foundry.utils.setProperty(changes, `flags.${MOD}.-=containedIn`, null);
+  if (equipping) foundry.utils.setProperty(changes, `flags.${MOD}.-=containedIn`, null);
 });
 
 // A bag that stops being a bag, or is deleted, lets go of its contents (they stay on the character, untouched).

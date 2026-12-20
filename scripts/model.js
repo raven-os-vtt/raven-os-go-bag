@@ -2,7 +2,7 @@
  * RAVEN//OS Go-Bag — model. Pure data and rules: no Foundry calls, so it is node-tested.
  *
  * Works on a "snapshot" of an actor (see adapter.snapshot):
- *   { body, installed: [ids installed in the actor itself], items: [ { id, name, type, equipped, amount,
+ *   { body, installed: [ids installed in the actor itself], items: [ { id, name, type, equipped, amount, concealable,
  *     installedList: [ids installed in this item], flags: { weight, isContainer, containerData, containedIn,
  *     capacityBonus, upgradeData } } ] }
  * and a settings object:
@@ -42,6 +42,9 @@ export function bagData(item) {
     weightReduction: Math.min(1, Math.max(0, num(raw.weightReduction, bagType === 'multi' ? 1 : 0))),
     allowed: bagType === 'multi' ? CATEGORIES : [bagType],
     icon: String(raw.icon || 'fa:box-open').replace(/^fa:/, ''),
+    // Pockets: the heaviest single item that fits (0 = no limit), and whether weapons must be concealable.
+    maxItem: Math.max(0, num(raw.maxItem, 0)),
+    concealableOnly: raw.concealableOnly === true,
   };
 }
 
@@ -54,16 +57,34 @@ export function buildContext(snap, settings) {
   const bags = new Map();
   for (const item of snap.items) if (isBag(item)) bags.set(item.id, { item, data: bagData(item), contents: [] });
   const ctx = { snap, settings, byId, parentOf, actorInstalled, bags, packedIn: new Map(), cache: new Map() };
+  // Bags can sit inside bags (0.4.0). A tag counts unless it points at a missing bag or a non-bag, sits on an
+  // installed item, or is part of a loop (a bag that would end up inside itself): those items are simply loose.
+  const want = new Map();
   for (const item of snap.items) {
     const bagId = item.flags?.containedIn;
-    if (!bagId || bagId === item.id) continue;
-    const bag = bags.get(bagId);
-    // A tag that points at a missing bag, at a non-bag, or sits on a bag or an installed item does not count.
-    if (!bag || bags.has(item.id) || isInstalledNonAmmo(ctx, item)) continue;
+    if (!bagId || bagId === item.id || !bags.has(bagId) || isInstalledNonAmmo(ctx, item)) continue;
+    want.set(item.id, bagId);
+  }
+  const looped = [];
+  for (const id of want.keys()) {
+    const seen = new Set(); let cur = want.get(id);
+    while (cur && !seen.has(cur)) { if (cur === id) { looped.push(id); break; } seen.add(cur); cur = want.get(cur); }
+  }
+  for (const id of looped) want.delete(id);
+  for (const item of snap.items) {
+    const bagId = want.get(item.id);
+    if (!bagId) continue;
     ctx.packedIn.set(item.id, bagId);
-    bag.contents.push(item);
+    bags.get(bagId).contents.push(item);
   }
   return ctx;
+}
+
+/** The bags an item sits in, innermost first. */
+export function ancestors(ctx, id) {
+  const out = []; let cur = ctx.packedIn.get(id);
+  while (cur && !out.includes(cur)) { out.push(cur); cur = ctx.packedIn.get(cur); }
+  return out;
 }
 
 export const isInstalled = (ctx, item) => ctx.actorInstalled.has(item.id) || ctx.parentOf.has(item.id);
@@ -87,7 +108,7 @@ function upgradeWeight(ctx, item) {
 /**
  * Weight of one item.
  * @returns {{base:number, qty:number, unit:number, carried:number, total:number, reasons:string[], hidden:boolean}}
- *   carried = weight before any bag reduction (what counts against a bag's capacity);
+ *   carried = the item's own weight before any bag reduction (a bag's contents are not included: see grossWeight);
  *   total = what counts against the character's capacity.
  */
 export function computeItem(ctx, item, { asIfEquipped } = {}) {
@@ -120,8 +141,8 @@ export function computeItem(ctx, item, { asIfEquipped } = {}) {
     }
   }
   const carried = unit * qty;
-  const bagId = ctx.packedIn.get(item.id);
-  if (bagId) {
+  // Every bag around the item applies its reduction (a pocket inside a Carryall: 95% of 70%).
+  for (const bagId of ancestors(ctx, item.id)) {
     const bag = ctx.bags.get(bagId);
     const r = bag.data.weightReduction;
     if (r !== 1) { unit *= r; reasons.push(r === 0 ? `In ${bag.item.name} (weightless)` : `In ${bag.item.name} (${Math.round(r * 100)}% weight)`); }
@@ -131,12 +152,17 @@ export function computeItem(ctx, item, { asIfEquipped } = {}) {
   return result;
 }
 
-/** Load inside a bag, measured before the bag's weight reduction. */
-export function bagLoad(ctx, bagId, excludeItemId = null) {
+/** What an item takes up inside a bag: its own weight plus, for a bag, everything in it. No reductions. */
+export function grossWeight(ctx, item, opts) {
+  return computeItem(ctx, item, opts).carried + (ctx.bags.has(item.id) ? bagLoad(ctx, item.id) : 0);
+}
+
+/** Load inside a bag, measured before any weight reduction. Bags inside it count with their full contents. */
+export function bagLoad(ctx, bagId) {
   const bag = ctx.bags.get(bagId);
   if (!bag) return 0;
   let load = 0;
-  for (const item of bag.contents) if (item.id !== excludeItemId) load += computeItem(ctx, item).carried;
+  for (const item of bag.contents) load += grossWeight(ctx, item);
   return load;
 }
 
@@ -145,14 +171,28 @@ export function canPack(ctx, item, bagId) {
   const bag = ctx.bags.get(bagId);
   if (!bag) return { ok: false, reason: 'That item is not a bag.' };
   if (item.id === bagId) return { ok: false, reason: "A bag can't go inside itself." };
-  if (isBag(item)) return { ok: false, reason: "Bags can't go inside other bags." };
+  const chain = [bagId, ...ancestors(ctx, bagId)];
+  if (chain.includes(item.id)) return { ok: false, reason: `${bag.item.name} is inside ${item.name}; a bag can't go inside something it holds.` };
   if (NON_PHYSICAL.has(item.type)) return { ok: false, reason: `${item.name} isn't a physical item.` };
   if (isInstalledNonAmmo(ctx, item)) return { ok: false, reason: `${item.name} is installed in something; uninstall it first.` };
   if (!bag.data.allowed.includes(categoryOf(item))) return { ok: false, reason: `${bag.item.name} only holds: ${BAG_TYPES[bag.data.bagType]}.` };
-  const weight = computeItem(ctx, item, { asIfEquipped: item.equipped === 'equipped' ? 'carried' : item.equipped }).carried;
-  const load = bagLoad(ctx, bagId, item.id);
-  if (load + weight > bag.data.capacity + 1e-9) {
-    return { ok: false, reason: `${bag.item.name} is full (${fmt(load + weight)} / ${fmt(bag.data.capacity)}).` };
+  // Size limit (pockets): the item's own weight, without installed upgrades or, for a bag, its contents.
+  if (bag.data.maxItem > 0 && baseWeight(item) > bag.data.maxItem + 1e-9) {
+    return { ok: false, reason: `${item.name} is too big for ${bag.item.name} (nothing heavier than ${fmt(bag.data.maxItem)}).` };
+  }
+  if (bag.data.concealableOnly && item.type === 'weapon' && item.concealable === false) {
+    return { ok: false, reason: `${item.name} isn't concealable, so it doesn't fit in ${bag.item.name}.` };
+  }
+  const weight = grossWeight(ctx, item, { asIfEquipped: item.equipped === 'equipped' ? 'carried' : item.equipped });
+  const now = grossWeight(ctx, item);
+  const inside = ancestors(ctx, item.id);
+  // The bag itself and every bag around it must have room (the item's current weight doesn't count twice).
+  for (const id of chain) {
+    const b = ctx.bags.get(id);
+    const load = bagLoad(ctx, id) - (inside.includes(id) ? now : 0);
+    if (load + weight > b.data.capacity + 1e-9) {
+      return { ok: false, reason: `${b.item.name} is full (${fmt(load + weight)} / ${fmt(b.data.capacity)}).` };
+    }
   }
   return { ok: true };
 }
@@ -183,7 +223,7 @@ export function bagSummaries(ctx) {
   return [...ctx.bags.values()].map(({ item, data, contents }) => ({
     id: item.id, name: item.name, data,
     load: round1(bagLoad(ctx, item.id)),
-    contents: [...contents].sort((a, b) => a.name.localeCompare(b.name)).map((c) => ({ id: c.id, name: c.name, qty: quantity(c), weight: round1(computeItem(ctx, c).carried) })),
+    contents: [...contents].sort((a, b) => a.name.localeCompare(b.name)).map((c) => ({ id: c.id, name: c.name, qty: quantity(c), weight: round1(grossWeight(ctx, c)) })),
   })).sort((a, b) => a.name.localeCompare(b.name));
 }
 

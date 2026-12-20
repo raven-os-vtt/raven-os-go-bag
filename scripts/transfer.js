@@ -44,7 +44,11 @@ export function planMove(source, bagId, target) {
   const ctx = context(source);
   const entry = ctx.bags.get(bagId);
   if (!bag || !entry) fail('That item is not a bag.');
-  const contents = entry.contents.map((c) => source.items.get(c.id)).filter(Boolean);
+  // Everything inside the bag, to any depth (a jacket in the bag brings what is in its pockets).
+  const inside = []; const parentBag = {};
+  const walk = (id) => { for (const c of ctx.bags.get(id)?.contents ?? []) { inside.push(c.id); parentBag[c.id] = id; walk(c.id); } };
+  walk(bagId);
+  const contents = inside.map((id) => source.items.get(id)).filter(Boolean);
   const roots = [bag, ...contents];
   const rootIds = new Set(roots.map((r) => r.id));
   const withRoot = []; // installed children deleted with their root (RED rebuilds them on the target)
@@ -73,7 +77,7 @@ export function planMove(source, bagId, target) {
     if (outside.length) fail(`${root.name} is in the bag but loaded in ${outside.map((i) => i.name).join(', ')}, which isn't. Unload it, or pack the gun too.`);
   }
   const idMap = Object.fromEntries(roots.map((r) => [r.id, target.items.has(r.id) ? foundry.utils.randomID() : r.id]));
-  return { bag, contents, roots, withRoot: [...new Set(withRoot)], links, stays: [...new Set(stays)], expect, idMap };
+  return { bag, contents, roots, withRoot: [...new Set(withRoot)], links, stays: [...new Set(stays)], expect, idMap, parentBag };
 }
 
 function payloadFor(root, plan, bagId) {
@@ -87,7 +91,7 @@ function payloadFor(root, plan, bagId) {
     if (tree?.length) foundry.utils.setProperty(data.flags, `${SYS()}.cprInstallTree`, foundry.utils.deepClone(tree));
   }
   data.flags[MOD] ??= {};
-  if (root.id === bagId) delete data.flags[MOD].containedIn; else data.flags[MOD].containedIn = plan.idMap[bagId];
+  if (root.id === bagId) delete data.flags[MOD].containedIn; else data.flags[MOD].containedIn = plan.idMap[plan.parentBag[root.id]];
   return data;
 }
 
@@ -112,7 +116,6 @@ async function relinkAmmo(target, plan, destBefore) {
 }
 
 function verify(target, plan, bagId) {
-  const newBagId = plan.idMap[bagId];
   for (const root of plan.roots) {
     const exp = plan.expect[root.id];
     const copy = target.items.get(plan.idMap[root.id]);
@@ -123,7 +126,7 @@ function verify(target, plan, bagId) {
     const nonAmmo = treeOf(copy).filter((k) => k.type !== 'ammo').length;
     if (nonAmmo !== exp.nonAmmo) fail(`${exp.name} arrived with ${nonAmmo} installed item(s) instead of ${exp.nonAmmo}.`);
     if (root.id === bagId) { if (!isBag(copy)) fail(`${exp.name} arrived but is no longer a bag.`); }
-    else if (copy.flags?.[MOD]?.containedIn !== newBagId) fail(`${exp.name} arrived outside the bag.`);
+    else if (copy.flags?.[MOD]?.containedIn !== plan.idMap[plan.parentBag[root.id]]) fail(`${exp.name} arrived outside the bag.`);
   }
   for (const { gunId, ammoId } of plan.links) {
     if (!listOf(target.items.get(plan.idMap[gunId])).includes(plan.idMap[ammoId])) fail('A moved gun is not linked to its ammo.');

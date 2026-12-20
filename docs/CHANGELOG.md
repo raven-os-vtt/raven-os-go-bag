@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0 (2026-12-19)
+- Bags can go inside bags, to any depth. A bag can't go inside itself or something it holds. An inner bag counts
+  with everything in it toward the outer bag's capacity; weight reductions stack. Moving the outer bag to another
+  Actor moves everything inside it.
+- Clothing has pockets: jackets hold 3, bottoms 2, tops 0.5, Nomad Leathers footwear 0.5; other clothing none.
+  Pockets take nothing heavier than 1 (the item's own weight, without upgrades), only concealable weapons, and
+  their contents count 95%. They work worn or carried. World setting "Clothing has pockets" (on).
+- Bag settings on the item sheet: "Largest item that fits" and "Weapons must be concealable".
+
 ## 0.3.7 (2026-12-19)
 - Upgrades weigh by what they are instead of 0.2 each: underbarrel weapons 1 (grapple gun 0.5), drum magazines
   0.5, extended magazines 0.3, cyberdeck upgrades and biolocks 0.1, other weapon attachments (Smartgun Link,
