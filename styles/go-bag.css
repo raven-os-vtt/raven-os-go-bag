@@ -10,7 +10,11 @@
 /* ---- LOAD bar ---- */
 .rgb-panel { margin: 0 0 6px; display: flex; flex-direction: column; gap: 4px; font: 12px/1.35 Inter, system-ui, sans-serif; }
 .rgb-load { display: flex; align-items: center; gap: 10px; padding: 5px 10px; border: 1px solid #7a2531; background: #170b0e; color: #f5e9ea; border-radius: 0; }
-.rgb-load-label { font: 700 14px Rajdhani, 'Arial Narrow', sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: #ff4655; text-shadow: 0 0 8px rgba(255, 70, 85, 0.45); }
+.rgb-load-label { font: 700 14px Rajdhani, 'Arial Narrow', sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: #f5e9ea; }
+/* the label follows the bar: white under capacity, then yellow, orange, red */
+.rgb-load.over1 .rgb-load-label { color: #fcee0a; text-shadow: 0 0 8px rgba(252, 238, 10, 0.4); }
+.rgb-load.over2 .rgb-load-label { color: #f28c28; text-shadow: 0 0 8px rgba(242, 140, 40, 0.4); }
+.rgb-load.over3 .rgb-load-label { color: #ff4655; text-shadow: 0 0 8px rgba(255, 70, 85, 0.5); }
 .rgb-load-num { white-space: nowrap; font: 600 12px Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #e8c9cd; }
 .rgb-bar { flex: 1 1 auto; height: 8px; min-width: 60px; background: #2a0f15; clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }
 .rgb-fill { height: 100%; background: #c98d96; transition: width 0.2s; }
@@ -24,41 +28,45 @@
 .rgb-load.over1, .rgb-load.over2, .rgb-load.over3 { border-color: #ff4655; }
 .rgb-noweight { white-space: nowrap; color: #c98d96; cursor: help; font-size: 11px; }
 
-/* ---- weight chip on every row ---- */
-.rgb-badge, .rgb-cap { flex: 0 0 auto; align-self: center; margin: 0 6px; padding: 0 6px; height: 18px; line-height: 16px; white-space: nowrap; border-radius: 0;
+/* ---- weight chip on every row: quiet and the same everywhere (red reads as a warning, so it is not used here) ---- */
+.rgb-badge, .rgb-cap { flex: 0 0 auto; align-self: center; margin: 0 6px; padding: 0 6px; height: 18px; white-space: nowrap; border-radius: 0;
   font: 600 11px/16px Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
-.rgb-badge { border: 1px solid #7a2531; background: #120709; color: #e8c9cd; }
-li.item.rgb-packed > .item-name .rgb-badge { border-color: #145a63; }
-.rgb-badge .rgb-out { margin-left: 5px; cursor: pointer; color: #5ef6ff; }
-.rgb-badge .rgb-out:hover { text-shadow: 0 0 6px #5ef6ff; }
+.rgb-badge { min-width: 30px; text-align: center; border: 1px solid rgba(232, 201, 205, 0.28); background: rgba(11, 6, 8, 0.55); color: #e8c9cd; }
+.rgb-badge.rgb-zero { opacity: 0.45; }
+.rgb-out { flex: 0 0 auto; align-self: center; margin: 0 4px 0 -2px; cursor: pointer; color: #5ef6ff; font-size: 11px; }
+.rgb-out:hover { text-shadow: 0 0 6px #5ef6ff; }
 
-/* ---- bags and pockets: anything that can hold something stands out ---- */
+/* ---- bags and pockets: a cyan box around the whole entry (and whatever is inside it) ---- */
 .rgb-cap { margin-right: 0; border: 1px solid #5ef6ff; background: #061a1f; color: #5ef6ff; box-shadow: 0 0 6px rgba(94, 246, 255, 0.25); }
-.rgb-host li.item[data-rgb-bag] { box-shadow: inset 3px 0 0 #5ef6ff; background-image: linear-gradient(90deg, rgba(94, 246, 255, 0.14), rgba(94, 246, 255, 0) 55%); }
-/* pockets: the same idea, quieter */
-.rgb-host li.item[data-rgb-kind="pockets"] { box-shadow: inset 3px 0 0 #145a63; background-image: linear-gradient(90deg, rgba(94, 246, 255, 0.06), rgba(94, 246, 255, 0) 40%); }
+.rgb-host li.item[data-rgb-bag] { box-shadow: inset 0 0 0 1px #5ef6ff, inset 0 0 14px rgba(94, 246, 255, 0.12); background-image: linear-gradient(90deg, rgba(94, 246, 255, 0.14), rgba(94, 246, 255, 0.03)); }
+/* pockets: the same box, quieter */
+.rgb-host li.item[data-rgb-kind="pockets"] { box-shadow: inset 0 0 0 1px #145a63; background-image: linear-gradient(90deg, rgba(94, 246, 255, 0.07), rgba(94, 246, 255, 0)); }
 .rgb-host li.item[data-rgb-kind="pockets"] > .item-name > .rgb-cap { border-color: #145a63; box-shadow: none; }
 .rgb-toggle { flex: 0 0 auto; margin-left: 6px; cursor: pointer; white-space: nowrap; color: #5ef6ff; }
 .rgb-toggle .rgb-count { margin-left: 3px; font: 600 11px Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 li.item.rgb-drop { outline: 2px dashed #5ef6ff; outline-offset: -2px; background-color: rgba(94, 246, 255, 0.12); }
 
-/* contents nested under the bag's row */
-li.item > .rgb-nest { flex: 0 0 calc(100% - 26px); box-sizing: border-box; list-style: none; margin: 2px 0 2px 18px; padding: 0 0 0 6px; border-left: 2px solid #145a63; }
+/* contents nested under the bag's row, inside its box */
+li.item > .rgb-nest { flex: 0 0 calc(100% - 26px); box-sizing: border-box; list-style: none; margin: 2px 0 4px 18px; padding: 0 0 0 6px; border-left: 2px solid #145a63; }
 li.item > .rgb-nest.rgb-shut { display: none; }
 li.item > .rgb-nest > li.item { background-color: rgba(94, 246, 255, 0.04); }
 
 /* keep the chips and chevrons visible on narrow rows: the name gives way first */
-.rgb-host li.item > .item-name:has(.rgb-badge) > a.name { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rgb-host li.item > .item-name:has(.rgb-badge) > a.name > .item-thumb { flex: 0 0 auto; }
-.rgb-host li.item > .item-name > .rgb-badge, .rgb-host li.item > .item-name > .rgb-cap, .rgb-host li.item > .item-name > .rgb-toggle,
-.rgb-host li.item > .item-name:has(.rgb-badge) > .toggle-installed-visibility { flex: 0 0 auto; }
-/* more room for the name on bag rows and nested rows; RED's description column gives way (RED: name 33%, description 40%) */
-.rgb-host li.item[data-rgb-bag] > .item-name { flex-basis: 45%; }
-.rgb-host li.item[data-rgb-bag] > .item-detail.gear-data { flex-basis: 28%; }
-.rgb-host .rgb-nest > li.item > .item-name { flex-basis: 52%; }
-.rgb-host .rgb-nest > li.item > .item-detail.gear-data { flex-basis: 22%; overflow: hidden; text-overflow: ellipsis; }
-.rgb-host .rgb-nest .rgb-nest > li.item > .item-name { flex-basis: 60%; }
-.rgb-host .rgb-nest .rgb-nest > li.item > .item-detail.gear-data { flex-basis: 14%; }
+.rgb-host li.item > .item-name:first-child:has(.rgb-badge) > a.name { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rgb-host li.item > .item-name:first-child:has(.rgb-badge) > a.name > .item-thumb { flex: 0 0 auto; }
+.rgb-host li.item > .item-name > .rgb-badge, .rgb-host li.item > .item-name > .rgb-cap, .rgb-host li.item > .item-name > .rgb-toggle, .rgb-host li.item > .item-name > .rgb-out,
+.rgb-host li.item > .item-name:first-child:has(.rgb-badge) > .toggle-installed-visibility { flex: 0 0 auto; }
+/*
+ * One name-column width for every row that has a chip, so the chips line up down the list whether or not the row
+ * is a bag (RED: name 33%, description 40%). Only the first column is touched: on Stash sheets RED's data column
+ * is also called .item-name.
+ */
+.gear-tab-data.rgb-host li.item > .item-name:first-child:has(.rgb-badge) { flex-basis: 45%; }
+.gear-tab-data.rgb-host li.item:has(> .item-name:first-child .rgb-badge) > .item-detail.gear-data { flex-basis: 28%; overflow: hidden; text-overflow: ellipsis; }
+.gear-tab-data.rgb-host .rgb-nest > li.item > .item-name:first-child { flex-basis: 52%; }
+.gear-tab-data.rgb-host .rgb-nest > li.item > .item-detail.gear-data { flex-basis: 22%; }
+.gear-tab-data.rgb-host .rgb-nest .rgb-nest > li.item > .item-name:first-child { flex-basis: 60%; }
+.gear-tab-data.rgb-host .rgb-nest .rgb-nest > li.item > .item-detail.gear-data { flex-basis: 14%; }
 
 /* ---- right-click menu (house context menu) ---- */
 .rgb-menu { position: fixed; z-index: 10000; width: 250px; padding: 4px; display: flex; flex-direction: column; background: #12070a; color: #f5e9ea; border: 1px solid #ff4655; border-radius: 0;

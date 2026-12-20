@@ -73,17 +73,26 @@ function decorateRows(gear, ctx, actor, editable) {
     const badge = document.createElement('span');
     badge.className = 'rgb-badge';
     badge.dataset.tooltip = [`Weight ${M.fmt(w.total)}${w.qty !== 1 ? ` (${M.fmt(w.base)} each)` : ''}`, ...w.reasons].join(' · ');
-    const out = bagId && editable ? ` <a class="rgb-out" data-item-id="${esc(id)}" data-tooltip="Take out of ${esc(ctx.bags.get(bagId).item.name)}" aria-label="Take out of ${esc(ctx.bags.get(bagId).item.name)}"><i class="fas fa-arrow-up-from-bracket"></i></a>` : '';
-    badge.innerHTML = `${M.fmt(w.total)}${out}`;
+    badge.textContent = M.fmt(w.total);
+    if (w.total === 0) badge.classList.add('rgb-zero');
+    nameEl.append(badge);
+    if (bagId && editable) {
+      // Take-out button next to the chip (not inside it), so the weight chip looks the same in and out of a bag.
+      const out = document.createElement('a');
+      out.className = 'rgb-out'; out.dataset.itemId = id;
+      out.dataset.tooltip = `Take out of ${ctx.bags.get(bagId).item.name}`;
+      out.setAttribute('aria-label', out.dataset.tooltip);
+      out.innerHTML = '<i class="fas fa-arrow-up-from-bracket"></i>';
+      nameEl.append(out);
+    }
     if (bag) {
       // Its own chip, so anything that can hold something stands out in the list.
       const cap = document.createElement('span');
       cap.className = 'rgb-cap';
       cap.dataset.tooltip = `${bag.item.type === 'clothing' ? 'Pockets' : 'Bag'}: holds ${M.fmt(M.bagLoad(ctx, id))} of ${M.fmt(bag.data.capacity)}${bag.data.weightReduction !== 1 ? ` · contents count ${Math.round(bag.data.weightReduction * 100)}%` : ''}`;
       cap.innerHTML = `<i class="fas fa-${esc(bag.data.icon)}"></i> ${M.fmt(M.bagLoad(ctx, id))}/${M.fmt(bag.data.capacity)}`;
-      nameEl.append(cap);
+      badge.before(cap);
     }
-    nameEl.append(badge);
   }
   for (const [bagId, bag] of ctx.bags) {
     const bagRow = rows.get(bagId);

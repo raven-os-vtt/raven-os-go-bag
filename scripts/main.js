@@ -1,5 +1,5 @@
 /**
- * RAVEN//OS Go-Bag 0.5.0 — entry point: settings, hooks, API.
+ * RAVEN//OS Go-Bag 0.5.1 — entry point: settings, hooks, API.
  * Forked from MMuton's Cyberpunk RED Weight System 2.4 and rebuilt for Foundry V13 / RED-Core 0.93.
  */
 import * as M from './model.js';

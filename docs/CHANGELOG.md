@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1 (2026-12-19)
+- Weight chips are neutral (no red edge) and look the same in and out of a bag; the take-out arrow sits next to
+  the chip. Chips line up down the list. A weight of 0 is dimmed.
+- Bags and pockets get a cyan box around the whole entry, contents included, instead of a bar on the edge.
+- LOAD lettering follows the bar: white under capacity, then yellow, orange, red.
+- Fix: on Stash sheets a bag row's amount ran into the price.
+
 ## 0.5.0 (2026-12-19)
 - RAVEN//OS house style: LOAD bar, weight chips, right-click menu and the item-sheet heading use the neon HUD look
   of the Loadout Manager (red chrome, cyan for storage).
