@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0 (2026-12-20)
+- Owned = Carried (Kieran): an item that lands on a character or mook as Owned becomes Carried, and unequipping
+  goes to Carried instead of Owned. Stashes keep their state. The "Items marked Owned weigh nothing" setting is
+  hidden (nothing left for it to do).
+- Bags never stack: RED no longer merges a bag into a same-name stack, on characters, mooks or Stashes.
+- Hook `raven-os-go-bag.ready` (with the API) once stock weights and stock bags are known.
+- GM clean-up, dry run unless `{apply: true}`: `api.carryOwned()` (existing Owned items on characters and
+  mooks → Carried) and `api.splitBagStacks()` (Carryall ×4 → four Carryalls).
+
 ## 0.5.4 (2026-12-20)
 - Fix: on ammo and drug rows the weight chip and take-out arrow dropped below the name. They now sit on the row like everywhere else.
 

@@ -1,11 +1,14 @@
 /**
- * RAVEN//OS Go-Bag 0.5.4 — entry point: settings, hooks, API.
+ * RAVEN//OS Go-Bag 0.6.0 — entry point: settings, hooks, API.
  * Forked from MMuton's Cyberpunk RED Weight System 2.4 and rebuilt for Foundry V13 / RED-Core 0.93.
  */
 import * as M from './model.js';
 import { MOD, context, flagsOf, isBag, pack, unpack, clearContents, repair, applyDefaultWeights, loadStockWeights, unweighted, weightSource } from './adapter.js';
 import { onRenderActorSheet, onRenderItemSheet } from './sheet.js';
 import { moveBag, planMove, inspectMove, recoverMove, journalOf } from './transfer.js';
+import { registerRules, guardBagStacking, carryOwned, splitBagStacks } from './rules.js';
+
+registerRules();
 
 const rerender = () => { for (const app of foundry.applications.instances.values()) if (app.document?.documentName === 'Actor') app.render(); };
 
@@ -18,11 +21,15 @@ Hooks.once('init', () => {
   reg('includeUpgradeWeight', { name: 'Installed upgrades add their weight to the item', type: Boolean, default: true });
   reg('stockWeights', { name: 'Use stock weights', hint: 'Items without a weight of their own use the built-in tables (matched by name), then a weight for their kind (guns by weapon type, armor by SP, ammo by variety, clothing by slot). Stock bags such as the Carryall are bags automatically. A value set on an item always wins.', type: Boolean, default: true });
   reg('clothingPockets', { name: 'Clothing has pockets', hint: 'Jackets hold 3, bottoms 2, tops 0.5 (Nomad Leathers boots 0.5). Nothing heavier than 1 fits, weapons must be concealable, contents count 95%. Change one item on its Settings tab.', type: Boolean, default: true });
-  reg('excludeOwned', { name: 'Items marked Owned weigh nothing', hint: 'Treats Owned as "left at home".', type: Boolean, default: false });
+  // Hidden since 0.6.0: Owned = Carried on characters (Kieran, 2026-12-20), so this has nothing left to do.
+  game.settings.register(MOD, 'excludeOwned', { scope: 'world', config: false, type: Boolean, default: false, onChange: rerender });
 });
 
 Hooks.once('ready', () => {
-  loadStockWeights().then(rerender).catch((e) => console.error(`[${MOD}] stock weights failed to load`, e));
+  // Other modules (the Loadout Manager) wait for this hook: stock bags and weights are known from here on.
+  loadStockWeights().then(() => { rerender(); Hooks.callAll(`${MOD}.ready`, game.modules.get(MOD).api); })
+    .catch((e) => console.error(`[${MOD}] stock weights failed to load`, e));
+  guardBagStacking();
   const need = (v) => { if (!v) throw new Error(`[${MOD}] missing argument`); return v; };
   game.modules.get(MOD).api = Object.freeze({
     version: game.modules.get(MOD).version,
@@ -47,6 +54,10 @@ Hooks.once('ready', () => {
     /** Dry run: throws with the reason if the move isn't allowed. */
     canMoveBag: (source, bagId, target) => { try { planMove(source, bagId, target); return { ok: true }; } catch (e) { return { ok: false, reason: e.message }; } },
     inspectMove, recoverMove,
+    /** GM clean-up, dry run unless {apply: true}: Owned items on characters and mooks → Carried. */
+    carryOwned: (opts) => carryOwned(opts),
+    /** GM clean-up, dry run unless {apply: true}: split stacked bags (Carryall ×4) into single bags. */
+    splitBagStacks: (opts) => splitBagStacks(opts),
   });
   // Tell an owner about a bag move that was interrupted (e.g. the browser closed mid-move).
   const stuck = game.actors.filter((a) => a.isOwner && journalOf(a));
