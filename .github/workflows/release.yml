@@ -1,0 +1,55 @@
+# Builds the Foundry files for a GitHub release.
+#
+# How to release: on GitHub, Releases -> "Draft a new release" -> new tag v<version>
+# (must match "version" in module.json, e.g. v0.3.4 for 0.3.4) -> Publish.
+# This workflow then attaches module.json + module.zip to that release.
+#
+# - Tick "Set as a pre-release" for anything not yet tested on the V13 copy:
+#   Foundry's "Update" button never installs a pre-release (manifest = releases/latest).
+# - A normal release becomes "latest", which Paul's server installs on "Update".
+# - If the tag and module.json disagree, the build fails and nothing is attached.
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+
+      - name: Check tag matches module.json
+        run: |
+          VER="$(jq -r .version module.json)"
+          if [ "${TAG#v}" != "$VER" ]; then
+            echo "::error::Release tag $TAG does not match module.json version $VER"; exit 1
+          fi
+
+      - name: Point module.json at this release
+        run: |
+          REPO="https://github.com/${GITHUB_REPOSITORY}"
+          jq --arg url "$REPO" \
+             --arg manifest "$REPO/releases/latest/download/module.json" \
+             --arg download "$REPO/releases/download/${TAG}/module.zip" \
+             '.url=$url | .manifest=$manifest | .download=$download' module.json > module.json.new
+          mv module.json.new module.json
+
+      - name: Build module.zip
+        run: |
+          zip -r -q module.zip . \
+            -x ".git/*" ".github/*" ".gitignore" ".gitattributes" \
+               "tests/*" "package.json" "package-lock.json" "node_modules/*" "module.zip"
+          unzip -l module.zip
+
+      - name: Attach files to the release
+        run: gh release upload "$TAG" module.json module.zip --clobber --repo "$GITHUB_REPOSITORY"
