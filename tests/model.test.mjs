@@ -109,4 +109,18 @@ t('pockets: size limit ignores upgrades, concealable weapons only, small bags fi
   assert.equal(M.round1(M.bagLoad(c2, 'J')), 1.2);
   assert.equal(M.actorWeight(c2).current, M.round1(0 + 1.2 * 0.95 + 3 + 1 + 0.5 + 1)); // worn jacket 0, pocket 95%
 });
+t('vehicle: compartment refused as content; first compartment with room chosen', () => {
+  const comp = (id, cap, extra = {}) => it(id, 'gear', 0, { flags: { compartment: true, isContainer: true, containerData: { containerType: 'multi', capacity: cap, weightReduction: 1, ...extra } } });
+  const items = [comp('trunk', 5), comp('glove', 2, { concealableOnly: true }), it('crate', 'gear', 4, { flags: { containedIn: 'trunk' } }),
+    it('rope', 'gear', 0.5), it('rifle', 'weapon', 3, { concealable: false }), it('pistol', 'weapon', 1, { concealable: true }), it('anvil', 'gear', 9)];
+  const ctx = M.buildContext({ body: 0, installed: [], items }, S);
+  const by = (id) => items.find((i) => i.id === id);
+  assert.equal(M.canPack(ctx, by('glove'), 'trunk').ok, false); // a compartment never goes inside anything
+  assert.equal(M.chooseBag(ctx, by('rope'), ['trunk', 'glove']).id, 'trunk'); // 4 + 0.5 <= 5
+  assert.equal(M.chooseBag(ctx, by('pistol'), ['trunk', 'glove']).id, 'trunk'); // 4 + 1 = 5 fits
+  assert.equal(M.chooseBag(ctx, by('rifle'), ['trunk', 'glove']).id, null); // trunk full, glovebox needs concealable
+  assert.equal(M.chooseBag(ctx, by('rifle'), ['trunk', 'glove']).reasons.length, 2);
+  assert.equal(M.chooseBag(ctx, by('anvil'), ['trunk', 'glove']).id, null);
+  assert.equal(M.chooseBag(ctx, by('pistol'), ['glove', 'trunk']).id, 'glove'); // preferred compartment first
+});
 console.log(`${n} tests passed`);

@@ -176,6 +176,7 @@ export function canPack(ctx, item, bagId) {
   const chain = [bagId, ...ancestors(ctx, bagId)];
   if (chain.includes(item.id)) return { ok: false, reason: `${bag.item.name} is inside ${item.name}; a bag can't go inside something it holds.` };
   if (NON_PHYSICAL.has(item.type)) return { ok: false, reason: `${item.name} isn't a physical item.` };
+  if (item.flags?.compartment === true) return { ok: false, reason: `${item.name} is part of the vehicle and can't go inside anything.` };
   if (isInstalledNonAmmo(ctx, item)) return { ok: false, reason: `${item.name} is installed in something; uninstall it first.` };
   if (!bag.data.allowed.includes(categoryOf(item))) return { ok: false, reason: `${bag.item.name} only holds: ${BAG_TYPES[bag.data.bagType]}.` };
   // Size limit (pockets): the item's own weight, without installed upgrades or, for a bag, its contents.
@@ -200,6 +201,20 @@ export function canPack(ctx, item, bagId) {
     }
   }
   return { ok: true };
+}
+
+/**
+ * Vehicle cargo (0.7.0): the first of these bags (in the order given) that can take the item.
+ * @returns {{id:string|null, reasons:string[]}} id null when none has room; reasons, one per bag tried.
+ */
+export function chooseBag(ctx, item, bagIds) {
+  const reasons = [];
+  for (const id of bagIds) {
+    const r = canPack(ctx, item, id);
+    if (r.ok) return { id, reasons };
+    reasons.push(r.reason);
+  }
+  return { id: null, reasons };
 }
 
 export function maxCapacity(ctx) {

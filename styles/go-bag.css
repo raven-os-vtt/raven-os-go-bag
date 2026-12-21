@@ -100,3 +100,30 @@ li.item > .rgb-nest > li.item { background-color: rgba(94, 246, 255, 0.04); }
 .rgb-stock { opacity: 0.6; font-size: 11px; margin-left: 4px; }
 
 @media (prefers-reduced-motion: reduce) { .rgb-fill { transition: none; } }
+
+/* ---- vehicle cargo (0.7.0): our own panel on a promoted vehicle's mook sheet. Cyan = storage. ---- */
+.rgb-cargo { margin: 8px 0 4px; padding: 6px 8px 8px; border: 1px solid var(--ros-cyan-dim, #145a63); background: var(--ros-panel, #170b0e);
+  color: var(--ros-text, #f5e9ea); font: 12px/1.35 Inter, system-ui, sans-serif; border-radius: 0; }
+.rgb-cargo-head { display: flex; align-items: center; gap: 10px; padding-bottom: 4px; margin-bottom: 4px; border-bottom: 1px solid var(--ros-cyan-dim, #145a63); }
+.rgb-cargo-title { font: 700 14px Rajdhani, 'Arial Narrow', sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ros-cyan, #5ef6ff); text-shadow: 0 0 8px rgba(94, 246, 255, 0.35); }
+.rgb-cargo-sum { margin-left: auto; font: 600 12px Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--ros-soft, #e8c9cd); }
+.rgb-cargo-list { list-style: none; margin: 0; padding: 0; }
+.rgb-cargo-list li.item { display: flex; flex-wrap: wrap; align-items: center; min-height: 24px; margin: 1px 0; padding: 1px 4px; }
+.rgb-cargo-list li.item > .item-name { flex: 1 1 100%; display: flex; align-items: center; min-width: 0; }
+.rgb-cargo-list a.name { display: flex; align-items: center; gap: 6px; min-width: 0; cursor: pointer; color: var(--ros-text, #f5e9ea); }
+.rgb-cargo-list .item-thumb { width: 20px; height: 20px; flex: 0 0 20px; border: 0; object-fit: contain; }
+.rgb-cargo-list li.item[draggable="true"] { cursor: grab; }
+.rgb-qty { color: var(--ros-muted, #c98d96); }
+.rgb-cargo-list li.item.rgb-compartment > .item-name > a.name { font: 700 13px Rajdhani, 'Arial Narrow', sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ros-cyan, #5ef6ff); }
+.rgb-cargo-sub { list-style: none; margin: 6px 0 2px; font-size: 11px; color: var(--ros-muted, #c98d96); }
+.rgb-cargo-note { margin: 6px 0 0; font-size: 10.5px; color: var(--ros-muted, #c98d96); }
+.rgb-mount { flex: 0 0 auto; margin: 0 4px; cursor: pointer; color: var(--ros-soft, #e8c9cd); font-size: 11px; }
+.rgb-mount:hover { color: var(--ros-yellow, #fcee0a); }
+.rgb-cargo-setup, .rgb-cargo-actions { display: flex; gap: 6px; align-items: center; margin: 4px 0; }
+.rgb-cargo-setup select { flex: 1 1 auto; min-width: 0; height: 26px; }
+.rgb-cargo .rgb-btn { flex: 0 0 auto; width: auto; height: 26px; line-height: 1; padding: 0 12px; display: flex; align-items: center; cursor: pointer;
+  font: 700 12px Rajdhani, 'Arial Narrow', sans-serif; letter-spacing: 0.08em; text-transform: uppercase; border-radius: 0;
+  border: 1px solid var(--ros-cyan, #5ef6ff); background: #061a1f; color: var(--ros-cyan, #5ef6ff);
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px)); }
+.rgb-cargo .rgb-btn:hover, .rgb-cargo .rgb-btn:focus-visible { box-shadow: inset 0 0 10px rgba(94, 246, 255, 0.35); outline: none; }
+.rgb-cargo-list li.item.rgb-compartment > .item-name > .rgb-badge { display: none; } /* a compartment weighs nothing; its size chip says enough */

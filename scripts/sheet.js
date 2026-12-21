@@ -6,6 +6,7 @@
 import * as M from './model.js';
 import { MOD, context, flagsOf, ownFlags, isBag, pack, unpack, dragData, esc, unweighted } from './adapter.js';
 import { moveBag } from './transfer.js';
+import { KINDS, isVehicle, isCompartment, compartments, guessKind, setupCompartments, isCargoCandidate, isLooseCargo, preferCompartment, stowLoose } from './vehicle.js';
 
 const NON_PHYSICAL = new Set(['criticalInjury', 'netarch', 'role', 'skill']);
 const warn = (r) => { if (r && !r.ok && r.reason) ui.notifications.warn(r.reason); return r; };
@@ -26,16 +27,85 @@ export function onRenderActorSheet(app, element) {
     if (!actor || actor.documentName !== 'Actor' || !root) return;
     bindBagDrop(app, root);
     // Characters: the Gear tab, with the LOAD bar. Stashes and other RED containers: the item list, no LOAD bar.
+    // Promoted vehicles (mook sheet): a Cargo panel of our own, since RED's mook sheet lists gear as one line.
+    const ctx = context(actor);
     const host = actor.type === 'character' ? root.querySelector('.gear-tab-data')
-      : actor.type === 'container' ? root.querySelector('.container-sheet .right-content') : null;
+      : actor.type === 'container' ? root.querySelector('.container-sheet .right-content')
+        : isVehicle(actor) ? buildCargo(app, root, actor, ctx) : null;
     if (!host) return;
     host.classList.add('rgb-host');
-    const ctx = context(actor);
     host.querySelector('.rgb-panel')?.remove();
     if (actor.type === 'character') host.prepend(buildPanel(actor, ctx));
     decorateRows(host, ctx, actor, !!app.isEditable);
     bindOnce(app, root);
   } catch (e) { console.error(`[${MOD}] sheet render`, e); }
+}
+
+/* ---------------- vehicle cargo (0.7.0) ---------------- */
+
+/** The Cargo panel on a promoted vehicle's mook sheet. Returns the list element (the host for rows and chips), or null. */
+function buildCargo(app, root, actor, ctx) {
+  const where = root.querySelector('.mook-special') ?? root.querySelector('.mook-details');
+  if (!where) return null;
+  where.querySelector('.rgb-cargo')?.remove();
+  const comps = compartments(actor);
+  const editable = !!app.isEditable;
+  const panel = document.createElement('section');
+  panel.className = 'rgb-cargo';
+  let cap = 0; let load = 0;
+  for (const c of comps) { cap += ctx.bags.get(c.id)?.data.capacity ?? 0; load += M.bagLoad(ctx, c.id); }
+  const loose = actor.items.filter((i) => isLooseCargo(actor, i, ctx));
+  // Rows: compartments, everything packed (any depth), then loose cargo. decorateRows nests them under their bags.
+  const packed = actor.items.filter((i) => ctx.packedIn.has(i.id) && isCargoCandidate(i));
+  const row = (item) => {
+    const qty = M.quantity({ amount: item.system?.amount });
+    const mount = !isCompartment(item) && !ctx.packedIn.has(item.id) && ['weapon', 'armor'].includes(item.type) && editable
+      ? `<a class="rgb-mount" data-item-id="${item.id}" data-tooltip="Mount on the vehicle (Equip)" aria-label="Mount ${esc(item.name)}"><i class="fas fa-crosshairs"></i></a>` : '';
+    return `<li class="item flexrow rgb-cargo-row${isCompartment(item) ? ' rgb-compartment' : ''}" data-item-id="${item.id}"${isCompartment(item) ? '' : ' draggable="true"'}>`
+      + `<div class="item-name"><a class="name rgb-open" data-item-id="${item.id}"><img class="item-thumb" src="${esc(item.img)}" alt=""/> ${esc(item.name)}${qty !== 1 ? ` <span class="rgb-qty">×${M.fmt(qty)}</span>` : ''}</a>${mount}</div></li>`;
+  };
+  const kindOptions = Object.entries(KINDS).map(([k, v]) => `<option value="${k}" ${k === (actor.flags?.[MOD]?.vehicleKind ?? guessKind(actor)) ? 'selected' : ''}>${esc(v.label)}: ${v.parts.map((p) => `${p.name} ${p.capacity}`).join(', ')}</option>`).join('');
+  panel.innerHTML = `
+    <div class="rgb-cargo-head">
+      <span class="rgb-cargo-title">Cargo</span>
+      ${comps.length ? `<span class="rgb-cargo-sum" data-tooltip="Everything in the compartments / their combined size">${M.fmt(load)} / ${M.fmt(cap)}</span>` : ''}
+    </div>
+    ${comps.length ? '' : (game.user.isGM
+    ? `<div class="rgb-cargo-setup"><select class="rgb-kind" aria-label="Vehicle kind">${kindOptions}</select><button type="button" class="rgb-btn rgb-setup">Add compartments</button></div>`
+    : '<p class="rgb-cargo-note">No compartments yet. Ask the GM to set this vehicle\'s cargo up.</p>')}
+    <ol class="items-list rgb-cargo-list">${[...comps, ...packed].map(row).join('')}${loose.length ? `<li class="rgb-cargo-sub">Not in a compartment</li>${loose.map(row).join('')}` : ''}</ol>
+    ${loose.length && comps.length && editable ? '<div class="rgb-cargo-actions"><button type="button" class="rgb-btn rgb-stow">Put loose items away</button></div>' : ''}
+    ${comps.length ? '<p class="rgb-cargo-note">Drop items on this sheet to stow them (onto a compartment to choose it). Drag a row to a character to take it.</p>' : ''}`;
+  where.append(panel);
+  const list = panel.querySelector('.rgb-cargo-list');
+  panel.querySelector('.rgb-setup')?.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    setupCompartments(actor, panel.querySelector('.rgb-kind').value).catch((e) => ui.notifications.error(e.message));
+  });
+  panel.querySelector('.rgb-stow')?.addEventListener('click', (ev) => { ev.preventDefault(); stowLoose(actor).catch((e) => ui.notifications.error(e.message)); });
+  panel.addEventListener('click', (ev) => {
+    const open = ev.target.closest('.rgb-open');
+    const mount = ev.target.closest('.rgb-mount');
+    if (mount) { ev.preventDefault(); ev.stopPropagation(); actor.items.get(mount.dataset.itemId)?.update({ 'system.equipped': 'equipped' }); return; }
+    if (open && !ev.target.closest('.rgb-out, .rgb-toggle')) { ev.preventDefault(); actor.items.get(open.dataset.itemId)?.sheet.render(true); }
+  });
+  // Rows drag like RED's own rows (same drag data, so a drop on a character moves the item instead of copying it).
+  for (const li of list.querySelectorAll('li.rgb-cargo-row[draggable="true"]')) {
+    li.addEventListener('dragstart', (ev) => {
+      if (!editable) { ev.preventDefault(); return; }
+      if (typeof app._onDragStart === 'function') app._onDragStart.call(app, { currentTarget: li, target: ev.target, dataTransfer: ev.dataTransfer, type: 'dragstart' });
+      else ev.dataTransfer.setData('text/plain', JSON.stringify({ type: 'Item', uuid: actor.items.get(li.dataset.itemId)?.uuid, system: { actorId: actor.id, tokenId: null, data: actor.items.get(li.dataset.itemId) } }));
+      ev.stopPropagation();
+    });
+  }
+  // An item from somewhere else dropped on a compartment row goes in that compartment if it fits (RED does the drop).
+  list.addEventListener('drop', (ev) => {
+    const bagEl = ev.target.closest('[data-rgb-bag]');
+    if (!bagEl || !isCompartment(actor.items.get(bagEl.dataset.rgbBag))) return;
+    const data = dragData(ev);
+    if (data?.type === 'Item' && typeof data.uuid === 'string' && !data.uuid.startsWith(`${actor.uuid}.Item.`)) preferCompartment(actor, bagEl.dataset.rgbBag);
+  }, true);
+  return list;
 }
 
 function buildPanel(actor, ctx) {
@@ -214,6 +284,7 @@ function bindOnce(app, root) {
 }
 
 function menuEntries(actor, item) {
+  if (isCompartment(item)) return [];
   const ctx = context(actor);
   const snap = ctx.byId.get(item.id);
   if (!snap) return [];

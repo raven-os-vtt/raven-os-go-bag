@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0 (2026-12-21) — vehicle cargo
+- Promoted Pneuma Scene Tools vehicles hold cargo in built-in compartments (Kieran's sizes): bike Saddlebags 10 + Under-seat 1; car Trunk 60 + Glovebox 2; van or truck Cargo bay 300 + Glovebox 2; boat Hold 60; gyrocopter Cargo bay 5; AV Cargo bay 200. Under-seat and Glovebox take only concealable weapons. The GM adds them from the vehicle's sheet (kind guessed from its name) and changes a size on the compartment's item sheet. Placed vehicles that aren't promoted get nothing (their items vanish with the token).
+- Anything that arrives on the vehicle goes into the first compartment with room (or the one it was dropped on). If nothing fits it stays loose in the vehicle and you are told. Cargo is never Equipped (RED equips whatever is dropped on a mook sheet).
+- Cargo panel on the vehicle's sheet: compartments with their load, contents nested under them, loose items, take-out arrows, right-click "Put in", a Mount button for loose weapons and armor, and rows you drag to a character to take an item (a real move, like RED's own rows).
+- Compartments stay with their vehicle: they can't be dragged away, packed, or deleted by players.
+- API for the Loadout Manager: `isVehicle`, `vehicles(user)`, `cargo(actor)`, `compartments(actor)`, `vehicleKinds()`, `guessKind(actor)`, `setupCompartments(actor, kind)` (GM), `stowLoose(actor)`.
+
 ## 0.6.1 (2026-12-21) — under the RAVEN//OS umbrella
 - Colours come from RAVEN//OS Interface Core's tokens when it is installed (`var(--ros-red, #ff4655)` and so on). Same values, so nothing looks different; a future change to the shared palette reaches Go-Bag too. Interface Core is recommended, not required.
 - Checked: Go-Bag's LOAD bar, chips, bag boxes and take-out arrows keep their look under Pneuma Visual Tools' window skin and Interface Core's Turn all on (they sit inside RED's sheet, which those restyle on purpose); its right-click menu sits outside any window.

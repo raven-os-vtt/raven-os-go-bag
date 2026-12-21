@@ -5,7 +5,7 @@
 import * as M from './model.js';
 
 export const MOD = 'raven-os-go-bag';
-const FLAG_KEYS = ['weight', 'isContainer', 'containerData', 'containedIn', 'capacityBonus', 'upgradeData'];
+const FLAG_KEYS = ['weight', 'isContainer', 'containerData', 'containedIn', 'capacityBonus', 'upgradeData', 'compartment', 'order'];
 const setting = (key, fallback) => { try { return game.settings.get(MOD, key); } catch { return fallback; } };
 
 export const settings = () => ({

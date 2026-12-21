@@ -44,6 +44,7 @@ export function planMove(source, bagId, target) {
   const ctx = context(source);
   const entry = ctx.bags.get(bagId);
   if (!bag || !entry) fail('That item is not a bag.');
+  if (bag.flags?.[MOD]?.compartment === true) fail(`${bag.name} is part of ${source.name} and stays with it. Take things out of it instead.`);
   // Everything inside the bag, to any depth (a jacket in the bag brings what is in its pockets).
   const inside = []; const parentBag = {};
   const walk = (id) => { for (const c of ctx.bags.get(id)?.contents ?? []) { inside.push(c.id); parentBag[c.id] = id; walk(c.id); } };

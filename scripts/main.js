@@ -1,5 +1,5 @@
 /**
- * RAVEN//OS Go-Bag 0.6.0 — entry point: settings, hooks, API.
+ * RAVEN//OS Go-Bag 0.7.0 — entry point: settings, hooks, API.
  * Forked from MMuton's Cyberpunk RED Weight System 2.4 and rebuilt for Foundry V13 / RED-Core 0.93.
  */
 import * as M from './model.js';
@@ -7,8 +7,11 @@ import { MOD, context, flagsOf, isBag, pack, unpack, clearContents, repair, appl
 import { onRenderActorSheet, onRenderItemSheet } from './sheet.js';
 import { moveBag, planMove, inspectMove, recoverMove, journalOf } from './transfer.js';
 import { registerRules, guardBagStacking, carryOwned, splitBagStacks } from './rules.js';
+import { KINDS, registerVehicle, isVehicle, vehiclesOf, compartments, cargo, setupCompartments, guessKind, stowLoose } from './vehicle.js';
 
 registerRules();
+// Before the hooks below: on a vehicle, equipping a packed item keeps it packed (see vehicle.js).
+registerVehicle();
 
 const rerender = () => { for (const app of foundry.applications.instances.values()) if (app.document?.documentName === 'Actor') app.render(); };
 
@@ -58,6 +61,22 @@ Hooks.once('ready', () => {
     carryOwned: (opts) => carryOwned(opts),
     /** GM clean-up, dry run unless {apply: true}: split stacked bags (Carryall ×4) into single bags. */
     splitBagStacks: (opts) => splitBagStacks(opts),
+    /* ---- vehicle cargo (0.7.0): promoted Scene Tools vehicles hold cargo in built-in compartments ---- */
+    /** Is this a promoted Scene Tools vehicle (the only kind that holds cargo)? */
+    isVehicle,
+    /** Promoted vehicles a user owns (default: you). For listing next to Stashes. */
+    vehicles: (user) => vehiclesOf(user ?? game.user),
+    /** {vehicle, kind, compartments:[{id,name,capacity,load,free,concealableOnly,contents}], loose:[{id,name,qty}]} */
+    cargo: (actor) => cargo(need(actor)),
+    /** The vehicle's compartment items, in order. */
+    compartments: (actor) => compartments(need(actor)),
+    /** Vehicle kinds and their compartments. */
+    vehicleKinds: () => foundry.utils.deepClone(KINDS),
+    guessKind: (actor) => guessKind(need(actor)),
+    /** GM: add a kind's compartments to a promoted vehicle. */
+    setupCompartments: (actor, kind) => setupCompartments(need(actor), kind),
+    /** Put loose cargo in the first compartment with room. */
+    stowLoose: (actor) => stowLoose(need(actor)),
   });
   // Tell an owner about a bag move that was interrupted (e.g. the browser closed mid-move).
   const stuck = game.actors.filter((a) => a.isOwner && journalOf(a));
