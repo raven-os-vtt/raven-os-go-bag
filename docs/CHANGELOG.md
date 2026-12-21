@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1 (2026-12-21) — under the RAVEN//OS umbrella
+- Colours come from RAVEN//OS Interface Core's tokens when it is installed (`var(--ros-red, #ff4655)` and so on). Same values, so nothing looks different; a future change to the shared palette reaches Go-Bag too. Interface Core is recommended, not required.
+- Checked: Go-Bag's LOAD bar, chips, bag boxes and take-out arrows keep their look under Pneuma Visual Tools' window skin and Interface Core's Turn all on (they sit inside RED's sheet, which those restyle on purpose); its right-click menu sits outside any window.
+
 ## 0.6.0 (2026-12-20)
 - Owned = Carried (Kieran): an item that lands on a character or mook as Owned becomes Carried, and unequipping
   goes to Carried instead of Owned. Stashes keep their state. The "Items marked Owned weigh nothing" setting is
