@@ -2,6 +2,8 @@
 
 Carry weight and bags that actually hold things, for **Cyberpunk RED** (RED-Core) on **Foundry VTT V13**. Every item gets a weight, a LOAD bar shows what a character carries against BODY × 5, and you can pack gear into a backpack or a jacket's pockets and hand the whole bag to someone else. No Item Piles.
 
+![A character's Gear tab with the LOAD bar, weight chips, and a backpack with its contents nested under it](.github/images/go-bag-gear-tab.png)
+
 ## What it does
 
 - **Weights without setup:** items get a stock weight by name from a built-in table. Change any of them on the item sheet.
