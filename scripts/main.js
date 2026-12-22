@@ -24,7 +24,7 @@ Hooks.once('init', () => {
   reg('includeUpgradeWeight', { name: 'Installed upgrades add their weight to the item', type: Boolean, default: true });
   reg('stockWeights', { name: 'Use stock weights', hint: 'Items without a weight of their own use the built-in tables (matched by name), then a weight for their kind (guns by weapon type, armor by SP, ammo by variety, clothing by slot). Stock bags such as the Carryall are bags automatically. A value set on an item always wins.', type: Boolean, default: true });
   reg('clothingPockets', { name: 'Clothing has pockets', hint: 'Jackets hold 3, bottoms 2, tops 0.5 (Nomad Leathers boots 0.5). Nothing heavier than 1 fits, weapons must be concealable, contents count 95%. Change one item on its Settings tab.', type: Boolean, default: true });
-  // Hidden since 0.6.0: Owned = Carried on characters (Kieran, 2026-12-20), so this has nothing left to do.
+  // Hidden since 0.6.0: Owned = Carried on characters (Lawless, 2026-12-20), so this has nothing left to do.
   game.settings.register(MOD, 'excludeOwned', { scope: 'world', config: false, type: Boolean, default: false, onChange: rerender });
 });
 

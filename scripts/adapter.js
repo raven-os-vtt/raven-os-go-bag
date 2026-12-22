@@ -49,13 +49,13 @@ const entryWeight = (e) => (typeof e === 'number' ? e : (e && typeof e === 'obje
  * armor by Stopping Power, ammo by variety, clothing by slot, drugs, upgrades. Gear has no such rule.
  * Returns null when there is no rule (the item then shows as having no weight).
  */
-// Kieran's values (weights doc, 2026-12-19): bullets 0.2 per 10, arrows 0.1, grenades and batteries 0.5.
+// Lawless's values (weights doc, 2026-12-19): bullets 0.2 per 10, arrows 0.1, grenades and batteries 0.5.
 const AMMO_VARIETY = { arrow: 0.1, battery: 0.5, grenade: 0.5, rocket: 2 };
 const CLOTHING_TYPE = { bottoms: 0.2, footwear: 0.2, jacket: 0.2, top: 0.2, hats: 0.1, jewelry: 0.1, mirrorshades: 0.1, glasses: 0, contactLenses: 0 };
 const bodyArmor = (sp) => (sp <= 4 ? 2 : sp <= 7 ? 4 : sp <= 11 ? 5 : sp <= 12 ? 6 : sp <= 13 ? 7 : sp <= 15 ? 8 : 10);
 const headArmor = (sp) => (sp <= 4 ? 0.5 : sp <= 7 ? 1 : sp <= 12 ? 2 : sp <= 15 ? 3 : 4);
 /**
- * Upgrades by what they are (0.3.7, bands agreed with Kieran 2026-12-19). RED's `system.type` says what the upgrade
+ * Upgrades by what they are (0.3.7, bands agreed with Lawless 2026-12-19). RED's `system.type` says what the upgrade
  * fits (weapon, cyberdeck, clothing, gear, vehicle, cyberware); within weapon upgrades the name says the rest.
  */
 function upgradeWeight(name, type) {
@@ -107,7 +107,7 @@ export function stockFor(item) {
     out = { weight: { value: DRINK.test(item.name) ? 0.4 : 0 } }; src = DRINK.test(item.name) ? 'rule: drink' : 'rule: drugs weigh nothing';
   }
   // Ammo, armor (not shields) and upgrades weigh by kind, whatever the tables say for that name (0.3.6):
-  // one number per kind, set by Kieran. Other stock data for the name (e.g. an upgrade's capacity bonus) is kept.
+  // one number per kind, set by Lawless. Other stock data for the name (e.g. an upgrade's capacity bonus) is kept.
   if (!out && (item.type === 'ammo' || item.type === 'itemUpgrade' || (item.type === 'armor' && !s.isShield))) {
     const w = classWeight(item);
     if (w !== null) { out = { ...(M.flagsFromDefault(lookup(item.name)) ?? {}), weight: { value: w } }; src = `rule: ${item.type} by kind`; }
@@ -143,7 +143,7 @@ export const ownFlags = (item) => {
 };
 /**
  * Pockets (0.4.0): clothing holds a little, by clothing type. Same for every style, except Nomad Leathers boots.
- * Nothing heavier than 1 fits (no bag heavier than 0.5), weapons must be concealable, contents count 95%. Kieran's numbers, 2026-12-19.
+ * Nothing heavier than 1 fits (no bag heavier than 0.5), weapons must be concealable, contents count 95%. Lawless's numbers, 2026-12-19.
  */
 const POCKETS = { jacket: 3, bottoms: 2, top: 0.5 };
 export function pocketData(item) {

@@ -20,7 +20,7 @@
 .rgb-load-num { white-space: nowrap; font: 600 12px Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--ros-soft, #e8c9cd); }
 .rgb-bar { flex: 1 1 auto; height: 8px; min-width: 60px; background: #2a0f15; clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }
 .rgb-fill { height: 100%; background: var(--ros-muted, #c98d96); transition: width 0.2s; }
-/* Neutral up to capacity; yellow over; orange at 2x; red at 3x (Kieran, 2026-12-19). */
+/* Neutral up to capacity; yellow over; orange at 2x; red at 3x (Lawless, 2026-12-19). */
 .rgb-load.over1 .rgb-fill { background: var(--ros-yellow, #fcee0a); }
 .rgb-load.over2 .rgb-fill { background: #f28c28; }
 .rgb-load.over3 .rgb-fill { background: var(--ros-red, #ff4655); }

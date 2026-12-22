@@ -1,5 +1,5 @@
 /**
- * RAVEN//OS Go-Bag — house rules shared with the Loadout Manager (0.6.0, Kieran 2026-12-20).
+ * RAVEN//OS Go-Bag — house rules shared with the Loadout Manager (0.6.0, Lawless 2026-12-20).
  *
  * 1. Owned = Carried. RED gives every new physical item the state "owned" and its equip button cycles
  *    Owned → Carried → Equipped → Owned. With Go-Bag and the Loadout Manager there is no "owned but not on you":

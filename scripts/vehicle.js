@@ -1,12 +1,12 @@
 /**
- * RAVEN//OS Go-Bag — vehicle cargo (0.7.0, Kieran 2026-12-21).
+ * RAVEN//OS Go-Bag — vehicle cargo (0.7.0, Lawless 2026-12-21).
  *
  * Only promoted Pneuma Scene Tools vehicles hold cargo: a promoted vehicle is a permanent RED mook Actor with
  * flags.pneuma-scenetools.promotedVehicle (Scene Tools 2.0.5, vehicle-promotion.js). A placed, unpromoted vehicle is
  * a one-token copy whose items vanish with the token, so it gets nothing here.
  *
  * A vehicle's cargo lives in built-in compartments: ordinary bags (gear items) on the vehicle, marked
- * flags.<MOD>.compartment, that can't leave it or go inside anything. Sizes per vehicle kind are Kieran's
+ * flags.<MOD>.compartment, that can't leave it or go inside anything. Sizes per vehicle kind are Lawless's
  * (2026-12-21); the GM changes them per vehicle on each compartment's item sheet.
  *
  * Anything that arrives on a vehicle (a drop, the Loadout Manager, a macro) is put in the first compartment with
@@ -21,7 +21,7 @@ import { MOD, snapshot, settings, pack } from './adapter.js';
 const PNEUMA = 'pneuma-scenetools';
 const SKIP_TYPES = new Set(['criticalInjury', 'netarch', 'role', 'skill', 'vehicle', 'cyberware']);
 
-/** Compartments per vehicle kind (Kieran, 2026-12-21). Concealable = only concealable weapons fit. */
+/** Compartments per vehicle kind (Lawless, 2026-12-21). Concealable = only concealable weapons fit. */
 export const KINDS = Object.freeze({
   bike: { label: 'Bike', parts: [{ name: 'Saddlebags', capacity: 10, icon: 'fa:suitcase' }, { name: 'Under-seat', capacity: 1, concealableOnly: true, icon: 'fa:lock' }] },
   car: { label: 'Car', parts: [{ name: 'Trunk', capacity: 60, icon: 'fa:car' }, { name: 'Glovebox', capacity: 2, concealableOnly: true, icon: 'fa:lock' }] },
