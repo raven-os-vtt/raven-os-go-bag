@@ -4,7 +4,7 @@ Carry weight and stuffable bags for Cyberpunk RED (Foundry V13, RED-Core 0.93.x)
 
 Forked from **MMuton's Cyberpunk RED Weight System 2.4** (https://github.com/MMuton/MMutons-Cyberpunk-Red-Weight-System).
 The weight rules and the stock weight table (`data/default-weights.json`) are MMuton's; the code was rebuilt for
-RED 0.93's ApplicationV2 sheets. His vehicle-cargo support was dropped.
+RED 0.93's ApplicationV2 sheets. His vehicle-cargo code was dropped; 0.7.0 adds our own (see the changelog).
 
 ## What it does
 - Items get a stock weight automatically (built-in table, by name). Set your own on the item sheet → Settings → RAVEN//OS Go-Bag.
@@ -15,14 +15,15 @@ RED 0.93's ApplicationV2 sheets. His vehicle-cargo support was dropped.
 - A packed item never moves: it stays an ordinary item on the character with a tag pointing at its bag.
 - A packed item is never Equipped: packing an Equipped item makes it Carried; equipping a packed item takes it out.
 
-## Moving a full bag (0.2.0)
+## Moving a full bag
 Drag a packed bag onto another character, mook or Stash sheet: the bag and everything in it move together.
 You must own both. What is in the bag stays in the bag: stacks are not merged into the receiver's loose stacks.
 A packed gun arrives loaded with its upgrades; a spare ammo stack moves only if it is in the bag too.
 If a move is interrupted: `game.modules.get('raven-os-go-bag').api.recoverMove(actor)` on the character it left.
 
-## Not yet
-- Loadout Manager link. Mook and Stash sheet display (bags work there, but show no panel).
+## Also
+- Bags in bags, clothing pockets, Stash sheets and vehicle cargo arrived after this page was first written: see [`CHANGELOG.md`](CHANGELOG.md).
+- The Loadout Manager uses the API below for its LOAD bar and Bags section.
 
 ## API
 `game.modules.get('raven-os-go-bag').api`: `weight(actor)`, `itemWeight(item)`, `unitWeight(item)`, `bags(actor)`,
