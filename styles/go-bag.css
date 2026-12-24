@@ -87,6 +87,7 @@ li.item > .rgb-nest > li.item { background-color: rgba(94, 246, 255, 0.04); }
 .rgb-menu { position: fixed; z-index: 10000; width: 250px; padding: 4px; display: flex; flex-direction: column; background: #12070a; color: var(--ros-text, #f5e9ea); border: 1px solid var(--ros-red, #ff4655); border-radius: 0;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7), 0 0 16px rgba(255, 70, 85, 0.3); font: 500 12px Inter, system-ui, sans-serif; }
 .rgb-menu-title { padding: 5px 8px; font: 700 13px Rajdhani, 'Arial Narrow', sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ros-red, #ff4655); border-bottom: 1px solid var(--ros-red-deep, #3f141b); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rgb-menu-head { padding: 6px 8px 2px; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ros-muted, #c98d96); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rgb-menu button { display: flex; align-items: center; justify-content: flex-start; gap: 6px; text-align: left; width: 100%; height: 28px; line-height: 1; padding: 0 8px; border: 0; border-radius: 0; background: transparent; color: var(--ros-text, #f5e9ea); cursor: pointer; font: 500 12px Inter, system-ui, sans-serif; white-space: nowrap; overflow: hidden; }
 .rgb-menu button.cyan { color: var(--ros-cyan, #5ef6ff); }
 .rgb-menu button:hover:not(:disabled), .rgb-menu button:focus-visible { background: var(--ros-red-deep, #3f141b); outline: none; box-shadow: none; }

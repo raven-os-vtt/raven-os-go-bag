@@ -4,7 +4,7 @@
  * drag-onto-a-bag packing and a right-click menu. Adds weight and bag settings to the item sheet.
  */
 import * as M from './model.js';
-import { MOD, context, flagsOf, ownFlags, isBag, pack, unpack, dragData, esc, unweighted } from './adapter.js';
+import { MOD, context, flagsOf, ownFlags, isBag, pack, unpack, dragData, esc, unweighted, canPackFrom } from './adapter.js';
 import { moveBag } from './transfer.js';
 import { KINDS, isVehicle, isCompartment, compartments, guessKind, setupCompartments, isCargoCandidate, isLooseCargo, preferCompartment, stowLoose } from './vehicle.js';
 
@@ -26,6 +26,7 @@ export function onRenderActorSheet(app, element) {
     const root = element instanceof HTMLElement ? element : element?.[0];
     if (!actor || actor.documentName !== 'Actor' || !root) return;
     bindBagDrop(app, root);
+    if (actor.type === 'container') bindTake(app, root);
     // Characters: the Gear tab, with the LOAD bar. Stashes and other RED containers: the item list, no LOAD bar.
     // Promoted vehicles (mook sheet): a Cargo panel of our own, since RED's mook sheet lists gear as one line.
     const ctx = context(actor);
@@ -223,10 +224,55 @@ function bindBagDrop(app, root) {
     const packed = context(source).bags.get(item.id)?.contents.length ?? 0;
     if (!packed) return;
     ev.preventDefault(); ev.stopImmediatePropagation();
-    ui.notifications.info(`Moving ${item.name} and ${packed} packed item(s) to ${target.name}…`);
-    moveBag(source, item.id, target).then((r) => {
-      ui.notifications.info(`${r.bag} moved to ${target.name} with ${r.moved.length} item(s) inside.${r.stays.length ? ` Spare ammo not in the bag stayed with ${source.name}: ${r.stays.join(', ')}.` : ''}`);
-    }).catch((e) => { console.error(`[${MOD}] bag move`, e); ui.notifications.error(e.message, { permanent: true }); });
+    moveAndTell(source, item, target);
+  }, true);
+}
+
+const moving = new Set(); // item uuids on their way, so a double click doesn't start a second move
+/** Move a bag with its contents (or any item into one of the target's bags) and say what happened. */
+function moveAndTell(source, item, target, { into = null } = {}) {
+  const key = item.uuid;
+  if (moving.has(key)) return;
+  moving.add(key);
+  const packed = context(source).bags.get(item.id)?.contents.length ?? 0;
+  const where = into ? `${target.items.get(into)?.name} on ${target.name}` : target.name;
+  if (packed) ui.notifications.info(`Moving ${item.name} and ${packed} packed item(s) to ${where}…`);
+  moveBag(source, item.id, target, { into }).then((r) => {
+    ui.notifications.info(`${r.bag} moved to ${where}${r.moved.length ? ` with ${r.moved.length} item(s) inside` : ''}.${r.stays.length ? ` Spare ammo not in the bag stayed with ${source.name}: ${r.stays.join(', ')}.` : ''}`);
+  }).catch((e) => { console.error(`[${MOD}] bag move`, e); ui.notifications.error(e.message, { permanent: true }); })
+    .finally(() => moving.delete(key));
+}
+
+/* ---------------- RED container sheets: taking things out (0.7.1) ---------------- */
+
+/** Who RED's container window hands things to: "Trade with", else the player's own character (RED's own rule). */
+function partnerOf(app) {
+  const id = app.tradePartnerId || (game.user.isGM ? null : game.user.character?.id);
+  return id ? game.actors.get(id) ?? null : null;
+}
+const redFlag = (actor, key) => actor.flags?.[game.system.id]?.[key] === true;
+
+/**
+ * RED's hand icon ("Take all") and the shop's cart move one item, so a packed bag would leave its contents behind.
+ * Where things are free, Go-Bag moves the bag with everything in it. Where they cost money the sale is stopped, since
+ * RED only charges for the bag itself. Empty bags, other items and endless stock are left to RED. Capture phase, so it
+ * runs before RED's own click handler.
+ */
+function bindTake(app, root) {
+  if (root.dataset.rgbTake) return;
+  root.dataset.rgbTake = '1';
+  root.addEventListener('click', (ev) => {
+    const button = ev.target.closest?.('a.item-action[data-action-type="purchase"]');
+    const source = app.actor ?? app.document;
+    const item = button && source.items.get(button.closest('[data-item-id]')?.dataset.itemId);
+    if (!item || !isBag(item) || redFlag(source, 'infinite-stock')) return;
+    if (!context(source).bags.get(item.id)?.contents.length) return;
+    const free = redFlag(source, 'items-free');
+    const target = partnerOf(app);
+    if (free && !target) return; // RED asks for a "Trade with" character
+    ev.preventDefault(); ev.stopImmediatePropagation();
+    if (!free) { ui.notifications.warn(`${item.name} still has things in it, and the price is for the empty bag. Take them out first.`); return; }
+    moveAndTell(source, item, target);
   }, true);
 }
 
@@ -277,9 +323,9 @@ function bindOnce(app, root) {
     const item = actor.items.get(row.dataset.itemId);
     if (!item) return;
     const entries = menuEntries(actor, item);
-    if (!entries.length) return;
+    if (!entries.length && !takeEntries(app, actor, item).length) return;
     ev.preventDefault(); ev.stopPropagation();
-    showMenu(ev.clientX, ev.clientY, item.name, entries);
+    showMenu(ev.clientX, ev.clientY, item.name, actor.type === 'container' ? containerEntries(app, actor, item, entries) : entries);
   });
 }
 
@@ -302,6 +348,28 @@ function menuEntries(actor, item) {
   return entries;
 }
 
+/** Lines that take an item out of a free container, straight into a bag of the character it is handed to. */
+function takeEntries(app, source, item) {
+  if (source.type !== 'container' || !redFlag(source, 'items-free') || redFlag(source, 'infinite-stock')) return [];
+  const target = partnerOf(app);
+  if (!target?.isOwner || !source.isOwner || target.uuid === source.uuid) return [];
+  const snap = context(source).byId.get(item.id);
+  const entries = [];
+  for (const [bagId, bag] of context(target).bags) {
+    const check = canPackFrom(item, target, bagId);
+    // As in menuEntries: only what could work, or what is merely full.
+    if (!check.ok && (bag.item.type === 'clothing' || !bag.data.allowed.includes(M.categoryOf(snap)) || M.isInstalledNonAmmo(context(source), snap))) continue;
+    entries.push({ icon: bag.data.icon, cls: 'cyan', label: `Put in ${bag.item.name}`, disabled: !check.ok, hint: check.reason, run: () => moveAndTell(source, item, target, { into: bagId }) });
+  }
+  return entries.length ? [{ heading: `Take to ${target.name}` }, ...entries] : [];
+}
+
+/** A container's menu: the character's own bags first, then the bags inside the container. */
+function containerEntries(app, source, item, inside) {
+  const take = takeEntries(app, source, item);
+  return [...take, ...(inside.length ? [{ heading: `Stays in ${source.name}` }, ...inside] : [])];
+}
+
 let openMenu = null;
 function closeMenu() { openMenu?.abort(); openMenu = null; document.querySelector('.rgb-menu')?.remove(); }
 function showMenu(x, y, title, entries) {
@@ -309,7 +377,7 @@ function showMenu(x, y, title, entries) {
   const menu = document.createElement('div');
   menu.className = 'rgb-menu';
   menu.setAttribute('role', 'menu');
-  menu.innerHTML = `<div class="rgb-menu-title">${esc(title)}</div>${entries.map((e, i) => `<button type="button" role="menuitem" class="${e.cls ?? ''}" data-i="${i}" ${e.disabled ? 'disabled' : ''} ${e.hint ? `data-tooltip="${esc(e.hint)}"` : ''}><i class="fas fa-${esc(e.icon)}"></i> ${esc(e.label)}</button>`).join('')}<p>Packing only tags the item. It stays on this sheet.</p>`;
+  menu.innerHTML = `<div class="rgb-menu-title">${esc(title)}</div>${entries.map((e, i) => (e.heading ? `<div class="rgb-menu-head">${esc(e.heading)}</div>` : `<button type="button" role="menuitem" class="${e.cls ?? ''}" data-i="${i}" ${e.disabled ? 'disabled' : ''} ${e.hint ? `data-tooltip="${esc(e.hint)}"` : ''}><i class="fas fa-${esc(e.icon)}"></i> ${esc(e.label)}</button>`)).join('')}${entries.some((e) => e.heading) ? '' : '<p>Packing only tags the item. It stays on this sheet.</p>'}`;
   document.body.append(menu);
   const r = menu.getBoundingClientRect();
   menu.style.left = `${Math.max(4, Math.min(x, window.innerWidth - r.width - 4))}px`;

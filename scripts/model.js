@@ -217,6 +217,28 @@ export function chooseBag(ctx, item, bagIds) {
   return { id: null, reasons };
 }
 
+/**
+ * Would an item from another Actor (with whatever is packed or installed in it) fit in one of this Actor's bags?
+ * Works on a copy of the target's snapshot with the incoming items added under ids of their own.
+ */
+export function fitsFrom(sourceSnap, itemId, targetSnap, bagId, settings) {
+  const src = buildContext(sourceSnap, settings);
+  const root = src.byId.get(itemId);
+  if (!root) return { ok: false, reason: 'That item is gone.' };
+  if (isInstalledNonAmmo(src, root)) return { ok: false, reason: `${root.name} is installed in something; uninstall it first.` };
+  const incoming = new Map();
+  const add = (item, parentId) => {
+    if (!item || incoming.has(item.id)) return;
+    incoming.set(item.id, { ...item, id: `in:${item.id}`, installedList: (item.installedList ?? []).map((id) => `in:${id}`),
+      flags: { ...item.flags, containedIn: parentId ? `in:${parentId}` : undefined } });
+    for (const id of item.installedList ?? []) add(src.byId.get(id), null);
+    for (const c of src.bags.get(item.id)?.contents ?? []) { incoming.delete(c.id); add(c, item.id); }
+  };
+  add(root, null);
+  const ctx = buildContext({ ...targetSnap, items: [...targetSnap.items, ...incoming.values()] }, settings);
+  return canPack(ctx, ctx.byId.get(`in:${itemId}`), bagId);
+}
+
 export function maxCapacity(ctx) {
   const s = ctx.settings;
   const base = s.capacityMode === 'custom' ? num(s.customCapacity, 30) : num(ctx.snap.body, 10) * num(s.bodyMultiplier, 3);

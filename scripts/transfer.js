@@ -1,9 +1,9 @@
 /**
- * RAVEN//OS Go-Bag — full-bag moves (0.2.0).
+ * RAVEN//OS Go-Bag — full-bag moves (0.2.0), single items into another Actor's bag (0.7.1).
  * Moves a bag and everything packed in it from one Actor to another (character, mook or Stash) as one journaled batch.
  *
  * Order, so nothing can be lost: 1. journal on the source Actor, 2. copy bag + contents to the target,
- * 3. verify the copies, 4. only then delete the originals, 5. clear the journal.
+ * 3. verify the copies, 4. only then delete the originals, 5. clear the journal (in the background: the move is done).
  * A failure before step 4 is undone automatically (the copies are removed, the originals were never touched).
  *
  * RED-Core 0.93.2 rules this follows (read from its source):
@@ -16,7 +16,7 @@
  *   guard, so originals are deleted in two steps: everything except packed ammo stacks, then those stacks.
  */
 import * as M from './model.js';
-import { MOD, context, isBag } from './adapter.js';
+import { MOD, context, isBag, canPackFrom } from './adapter.js';
 
 const JOURNAL = 'bagMove';
 const SYS = () => game.system.id;
@@ -27,23 +27,34 @@ const DEL = { unloadAmmo: false, deleteInstalled: true, rgbKeepTags: true };
 const fail = (msg) => { throw new Error(msg); };
 const resolve = (uuid) => { try { return fromUuidSync(uuid); } catch { return null; } };
 let busy = false;
+/** Journals being cleared after a finished move: actor uuid → promise. Such a journal is not an unfinished move. */
+const clearing = new Map();
+function clearLater(actor) {
+  const p = clearJournal(actor).catch((e) => console.error(`[${MOD}] could not clear the move journal on ${actor.name}`, e)).finally(() => clearing.delete(actor.uuid));
+  clearing.set(actor.uuid, p);
+}
 
 export const journalOf = (actor) => actor?.flags?.[MOD]?.[JOURNAL] ?? null;
 const setJournal = (actor, j) => actor.update({ [`flags.${MOD}.${JOURNAL}`]: j }, { render: false });
 const clearJournal = (actor) => actor.update({ [`flags.${MOD}.-=${JOURNAL}`]: null }, { render: false });
 
-/** What a move would do, without doing it. Throws with a plain reason if the move isn't allowed. */
-export function planMove(source, bagId, target) {
+/**
+ * What a move would do, without doing it. Throws with a plain reason if the move isn't allowed.
+ * With `into` (a bag on the target) any item can move, straight into that bag; without it only a bag can.
+ */
+export function planMove(source, bagId, target, { into = null } = {}) {
   if (!source || !target) fail('Go-Bag: missing character.');
-  if (source.uuid === target.uuid) fail('The bag is already there.');
-  if (!source.isOwner) fail(`You don't own ${source.name}, so you can't take a bag from it.`);
-  if (!target.isOwner) fail(`You don't own ${target.name}, so you can't put a bag there. Ask the GM to move it.`);
+  if (source.uuid === target.uuid) fail(into ? `It is already on ${target.name}.` : 'The bag is already there.');
+  if (!source.isOwner) fail(`You don't own ${source.name}, so you can't take things from it.`);
+  if (!target.isOwner) fail(`You don't own ${target.name}, so you can't put things there. Ask the GM to move it.`);
   if (!['character', 'mook', 'container'].includes(target.type)) fail(`${target.name} can't hold items.`);
-  if (journalOf(source)) fail(`${source.name} has an unfinished bag move. Run Go-Bag recovery first.`);
+  if (journalOf(source) && !clearing.has(source.uuid)) fail(`${source.name} has an unfinished bag move. Run Go-Bag recovery first.`);
   const bag = source.items.get(bagId);
   const ctx = context(source);
   const entry = ctx.bags.get(bagId);
-  if (!bag || !entry) fail('That item is not a bag.');
+  if (!bag) fail('That item is no longer there.');
+  if (!entry && !into) fail('That item is not a bag.');
+  if (into) { const fit = canPackFrom(bag, target, into); if (!fit.ok) fail(fit.reason); }
   if (bag.flags?.[MOD]?.compartment === true) fail(`${bag.name} is part of ${source.name} and stays with it. Take things out of it instead.`);
   // Everything inside the bag, to any depth (a jacket in the bag brings what is in its pockets).
   const inside = []; const parentBag = {};
@@ -75,10 +86,10 @@ export function planMove(source, bagId, target) {
   for (const root of roots) {
     if (root.type !== 'ammo') continue;
     const outside = source.items.filter((i) => !moving.has(i.id) && listOf(i).includes(root.id));
-    if (outside.length) fail(`${root.name} is in the bag but loaded in ${outside.map((i) => i.name).join(', ')}, which isn't. Unload it, or pack the gun too.`);
+    if (outside.length) fail(entry ? `${root.name} is in the bag but loaded in ${outside.map((i) => i.name).join(', ')}, which isn't. Unload it, or pack the gun too.` : `${root.name} is loaded in ${outside.map((i) => i.name).join(', ')}. Unload it first.`);
   }
   const idMap = Object.fromEntries(roots.map((r) => [r.id, target.items.has(r.id) ? foundry.utils.randomID() : r.id]));
-  return { bag, contents, roots, withRoot: [...new Set(withRoot)], links, stays: [...new Set(stays)], expect, idMap, parentBag };
+  return { bag, contents, roots, withRoot: [...new Set(withRoot)], links, stays: [...new Set(stays)], expect, idMap, parentBag, into, wasBag: !!entry };
 }
 
 function payloadFor(root, plan, bagId) {
@@ -92,7 +103,10 @@ function payloadFor(root, plan, bagId) {
     if (tree?.length) foundry.utils.setProperty(data.flags, `${SYS()}.cprInstallTree`, foundry.utils.deepClone(tree));
   }
   data.flags[MOD] ??= {};
-  if (root.id === bagId) delete data.flags[MOD].containedIn; else data.flags[MOD].containedIn = plan.idMap[plan.parentBag[root.id]];
+  if (root.id === bagId) {
+    if (plan.into) data.flags[MOD].containedIn = plan.into; else delete data.flags[MOD].containedIn;
+    if (plan.into && data.system?.equipped === 'equipped') data.system.equipped = 'carried'; // a packed item is never Equipped
+  } else data.flags[MOD].containedIn = plan.idMap[plan.parentBag[root.id]];
   return data;
 }
 
@@ -126,7 +140,10 @@ function verify(target, plan, bagId) {
     if (exp.mag !== null && (copy.system?.magazine?.value ?? null) !== exp.mag) fail(`${exp.name} arrived with the wrong magazine count.`);
     const nonAmmo = treeOf(copy).filter((k) => k.type !== 'ammo').length;
     if (nonAmmo !== exp.nonAmmo) fail(`${exp.name} arrived with ${nonAmmo} installed item(s) instead of ${exp.nonAmmo}.`);
-    if (root.id === bagId) { if (!isBag(copy)) fail(`${exp.name} arrived but is no longer a bag.`); }
+    if (root.id === bagId) {
+      if (plan.wasBag && !isBag(copy)) fail(`${exp.name} arrived but is no longer a bag.`);
+      if (plan.into && (copy.flags?.[MOD]?.containedIn !== plan.into || !target.items.has(plan.into))) fail(`${exp.name} arrived outside the bag.`);
+    }
     else if (copy.flags?.[MOD]?.containedIn !== plan.idMap[plan.parentBag[root.id]]) fail(`${exp.name} arrived outside the bag.`);
   }
   for (const { gunId, ammoId } of plan.links) {
@@ -155,19 +172,20 @@ async function deleteOriginals(source, firstIds, ammoIds) {
 }
 
 /**
- * Move a bag and its contents. Resolves to { bag, moved: [names], stays: [names] }.
+ * Move a bag and its contents, or with `into` any item straight into a bag on the target. Resolves to { bag, moved: [names], stays: [names] }.
  * Throws with a plain message if the move is refused or fails; says whether anything was changed.
  */
-export async function moveBag(source, bagId, target) {
+export async function moveBag(source, bagId, target, { into = null } = {}) {
   if (busy) fail('Another bag move is still running.');
   busy = true;
   try {
-    const plan = planMove(source, bagId, target);
+    await clearing.get(source.uuid);
+    const plan = planMove(source, bagId, target, { into });
     const destBefore = new Set(target.items.map((i) => i.id));
     const newRootIds = plan.roots.map((r) => plan.idMap[r.id]);
     const ammoRoots = plan.roots.filter((r) => r.type === 'ammo').map((r) => r.id);
     const firstIds = [...plan.roots.filter((r) => r.type !== 'ammo').map((r) => r.id), ...plan.withRoot];
-    const journal = { version: 1, phase: 'prepared', sourceUuid: source.uuid, targetUuid: target.uuid, bagName: plan.bag.name,
+    const journal = { version: 1, phase: 'moving', sourceUuid: source.uuid, targetUuid: target.uuid, bagName: plan.bag.name,
       newRootIds, mustGo: [...plan.roots.map((r) => r.id), ...plan.withRoot.filter((id) => source.items.get(id)?.type !== 'ammo')],
       firstIds, ammoIds: ammoRoots, started: Date.now() };
     await setJournal(source, journal);
@@ -183,8 +201,7 @@ export async function moveBag(source, bagId, target) {
       catch (undoErr) { console.error(`[${MOD}] undo failed`, undoErr); fail(`${err.message} The move stopped and could not be undone cleanly: ${source.name} still has everything, but check ${target.name} for copies. Run Go-Bag recovery.`); }
       fail(`${err.message} Nothing was moved.`);
     }
-    journal.phase = 'deleting';
-    await setJournal(source, journal);
+    // No second journal write here: recovery goes by which copies and originals exist, never by a phase.
     try {
       await deleteOriginals(source, firstIds, ammoRoots);
       const left = journal.mustGo.filter((id) => source.items.has(id));
@@ -193,7 +210,7 @@ export async function moveBag(source, bagId, target) {
       console.error(`[${MOD}] move interrupted while removing originals`, err);
       fail(`${plan.bag.name} arrived on ${target.name}, but removing the originals from ${source.name} was interrupted (${err.message}). Run Go-Bag recovery before moving anything else.`);
     }
-    await clearJournal(source);
+    clearLater(source);
     return { bag: plan.bag.name, moved: plan.contents.map((c) => c.name), stays: plan.stays };
   } finally { busy = false; }
 }
@@ -201,7 +218,7 @@ export async function moveBag(source, bagId, target) {
 /** Read-only look at an unfinished move. */
 export function inspectMove(source) {
   const j = journalOf(source);
-  if (!j) return { status: 'clean' };
+  if (!j || clearing.has(source.uuid)) return { status: 'clean' };
   const target = resolve(j.targetUuid);
   const copies = target ? j.newRootIds.filter((id) => target.items.has(id)).length : 0;
   const originals = j.mustGo.filter((id) => source.items.has(id)).length;
@@ -214,6 +231,7 @@ export function inspectMove(source) {
  * Anything else is left alone and reported.
  */
 export async function recoverMove(source) {
+  await clearing.get(source.uuid);
   const j = journalOf(source);
   if (!j) return { status: 'clean', message: 'No unfinished bag move.' };
   const target = resolve(j.targetUuid);

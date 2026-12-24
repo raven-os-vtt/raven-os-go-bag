@@ -123,4 +123,17 @@ t('vehicle: compartment refused as content; first compartment with room chosen',
   assert.equal(M.chooseBag(ctx, by('anvil'), ['trunk', 'glove']).id, null);
   assert.equal(M.chooseBag(ctx, by('pistol'), ['glove', 'trunk']).id, 'glove'); // preferred compartment first
 });
+t('fitsFrom: an item from a Stash into a bag on the character', () => {
+  const bag = (id, cap, extra = {}, flags = {}) => it(id, 'gear', 1, { flags: { isContainer: true, containerData: { containerType: 'multi', capacity: cap, weightReduction: 1, ...extra }, ...flags } });
+  const stash = { body: 0, installed: [], items: [it('rope', 'gear', 2), bag('sack', 10), it('brick', 'gear', 4, { flags: { containedIn: 'sack' } }), it('gun', 'weapon', 1, { concealable: true, installedList: ['scope'] }), it('scope', 'itemUpgrade', 1)] };
+  const me = { body: 5, installed: [], items: [bag('rope', 5), it('kit', 'gear', 2, { flags: { containedIn: 'rope' } })] }; // same id as the rope in the Stash
+  const fit = (id) => M.fitsFrom(stash, id, me, 'rope', S);
+  assert.equal(fit('rope').ok, true); // 2 + 2 <= 5
+  assert.equal(fit('sack').ok, false); // 2 + 1 + 4 > 5: contents count
+  assert.match(fit('sack').reason, /full/);
+  assert.equal(fit('scope').ok, false); // installed in the gun
+  assert.equal(fit('gone').ok, false);
+  assert.equal(M.fitsFrom(stash, 'rope', me, 'kit', S).ok, false); // not a bag
+  assert.equal(me.items.length, 2); // nothing changed
+});
 console.log(`${n} tests passed`);

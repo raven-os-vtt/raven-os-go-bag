@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.1 (2026-12-24) — bags come out of a Stash with everything in them
+- Fix: RED's hand icon ("Take all") in a Stash or other free container moved a packed bag without its contents, which stayed behind loose. Go-Bag now moves the bag with everything in it, the same safe move as dragging.
+- In a shop that charges money, a packed bag can't be bought: RED only charges for the bag itself. The buyer is told to have it emptied first.
+- Right-click on an item in a Stash first offers the bags of the character it is handed to ("Take to …": "Trade with" in the Stash window, else your own character), then the bags inside the Stash ("Stays in …").
+- Moves are quicker: three waits for the server instead of five for an ordinary bag. Order and safety are the same.
+
 ## 0.7.0 (2026-12-21) — vehicle cargo
 - Promoted Pneuma Scene Tools vehicles hold cargo in built-in compartments (Lawless's sizes): bike Saddlebags 10 + Under-seat 1; car Trunk 60 + Glovebox 2; van or truck Cargo bay 300 + Glovebox 2; boat Hold 60; gyrocopter Cargo bay 5; AV Cargo bay 200. Under-seat and Glovebox take only concealable weapons. The GM adds them from the vehicle's sheet (kind guessed from its name) and changes a size on the compartment's item sheet. Placed vehicles that aren't promoted get nothing (their items vanish with the token).
 - Anything that arrives on the vehicle goes into the first compartment with room (or the one it was dropped on). If nothing fits it stays loose in the vehicle and you are told. Cargo is never Equipped (RED equips whatever is dropped on a mook sheet).
