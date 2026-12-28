@@ -94,4 +94,4 @@ export function joinConsole() {
   const hub = game.modules.get('raven-os-interface-core')?.api?.console; if (!deckOn() || !hub?.register) return;
   hub.register({ id: PAGE, dock: PAGE, label: 'Bags', icon: 'fa-solid fa-suitcase', order: 32, when: ({ isGM, actor }) => !isGM && !!actor, open: ({ actor }) => openBags(actor) });
 }
-export const closeBags = () => { if (app?.rendered) app.close(); };
+export const closeBags = () => { if (app?.rendered) app.close(); game.modules.get('raven-os-interface-core')?.api?.console?.unregister?.(PAGE); };
