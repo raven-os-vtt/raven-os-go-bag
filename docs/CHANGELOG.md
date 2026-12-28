@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0 (2026-12-28, Deck 04, branch `deck`, not released)
+- **Bags page**, on Deck only: an app in the RAVEN//OS console with every bag, pocket, vehicle compartment and linked Stash bag beside what is in one of them. Take out, put in, move to another bag, move a whole bag; drag and drop works too. It uses the same calls and checks as the sheet's menu. `api.openBags(actor, bagId)`.
+- **Deck look** for the load bar, the chips, the menu and the vehicle cargo panel on RED's sheets. Classic is unchanged.
+
 ## 0.7.1 (2026-12-24) — bags come out of a Stash with everything in them
 - Fix: RED's hand icon ("Take all") in a Stash or other free container moved a packed bag without its contents, which stayed behind loose. Go-Bag now moves the bag with everything in it, the same safe move as dragging.
 - In a shop that charges money, a packed bag can't be bought: RED only charges for the bag itself. The buyer is told to have it emptied first.

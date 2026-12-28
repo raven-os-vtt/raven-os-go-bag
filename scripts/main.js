@@ -2,6 +2,8 @@
  * RAVEN//OS Go-Bag 0.7.1 — entry point: settings, hooks, API.
  * Forked from MMuton's Cyberpunk RED Weight System 2.4 and rebuilt for Foundry V13 / RED-Core 0.93.
  */
+import { deckStyle } from './deck.js';
+import { closeBags, joinConsole, openBags, refreshBags } from './bags-page.js';
 import * as M from './model.js';
 import { MOD, context, flagsOf, isBag, pack, unpack, clearContents, repair, applyDefaultWeights, loadStockWeights, unweighted, weightSource } from './adapter.js';
 import { onRenderActorSheet, onRenderItemSheet } from './sheet.js';
@@ -77,6 +79,8 @@ Hooks.once('ready', () => {
     setupCompartments: (actor, kind) => setupCompartments(need(actor), kind),
     /** Put loose cargo in the first compartment with room. */
     stowLoose: (actor) => stowLoose(need(actor)),
+    /** The Bags page (0.8.0): every bag beside what is in one of them. Offered in the console on Deck. */
+    openBags: (actor, bagId) => openBags(actor, bagId),
   });
   // Tell an owner about a bag move that was interrupted (e.g. the browser closed mid-move).
   const stuck = game.actors.filter((a) => a.isOwner && journalOf(a));
@@ -116,3 +120,9 @@ Hooks.on('deleteItem', (item, options, userId) => {
   if (!isBag(item)) return;
   clearContents(item.parent, item.id).catch((e) => console.warn(`[${MOD}] clear contents`, e));
 });
+
+/* ---- Deck (0.8.0) ---- */
+Hooks.once('ready', () => { deckStyle(); joinConsole(); });
+for (const h of ['createItem', 'updateItem', 'deleteItem', 'updateActor']) Hooks.on(h, () => refreshBags());
+Hooks.on(`${MOD}.ready`, () => refreshBags());
+Hooks.on('raven-os-interface-core.deckStopped', () => closeBags()); // the page is Deck's own; the sheet has everything it does

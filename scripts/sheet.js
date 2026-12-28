@@ -230,7 +230,7 @@ function bindBagDrop(app, root) {
 
 const moving = new Set(); // item uuids on their way, so a double click doesn't start a second move
 /** Move a bag with its contents (or any item into one of the target's bags) and say what happened. */
-function moveAndTell(source, item, target, { into = null } = {}) {
+export function moveAndTell(source, item, target, { into = null } = {}) {
   const key = item.uuid;
   if (moving.has(key)) return;
   moving.add(key);
@@ -329,7 +329,7 @@ function bindOnce(app, root) {
   });
 }
 
-function menuEntries(actor, item) {
+export function menuEntries(actor, item) {
   if (isCompartment(item)) return [];
   const ctx = context(actor);
   const snap = ctx.byId.get(item.id);
@@ -372,7 +372,7 @@ function containerEntries(app, source, item, inside) {
 
 let openMenu = null;
 function closeMenu() { openMenu?.abort(); openMenu = null; document.querySelector('.rgb-menu')?.remove(); }
-function showMenu(x, y, title, entries) {
+export function showMenu(x, y, title, entries) {
   closeMenu();
   const menu = document.createElement('div');
   menu.className = 'rgb-menu';
