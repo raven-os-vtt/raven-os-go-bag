@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.1 (2026-12-28, Deck polish, branch `deck`, not released)
+The Bags page on Deck.
+- **Move…** stands beside Take out when another bag would take the thing. It was behind ⋮.
+- A stack is counted as one ("1 stack · 9 items"), and how full a bag is reads as capacity ("0/2 used").
+- What is in no bag is named after where it is: "Loose in the car (1)".
+
 ## 0.8.0 (2026-12-28, Deck 04, branch `deck`, not released)
 - **Bags page**, on Deck only: an app in the RAVEN//OS console with every bag, pocket, vehicle compartment and linked Stash bag beside what is in one of them. Take out, put in, move to another bag, move a whole bag; drag and drop works too. It uses the same calls and checks as the sheet's menu. `api.openBags(actor, bagId)`.
 - **Deck look** for the load bar, the chips, the menu and the vehicle cargo panel on RED's sheets. Classic is unchanged.

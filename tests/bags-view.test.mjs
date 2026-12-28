@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as M from '../scripts/model.js';
-import { bagOne, fill, looseOf, rowsOf } from '../scripts/bags-view.js';
+import { bagOne, countOf, fill, looseOf, rowsOf } from '../scripts/bags-view.js';
 
 const S = { capacityMode: 'body', bodyMultiplier: 3, customCapacity: 30, equippedMultiplier: 1, includeUpgradeWeight: true, excludeOwned: false };
 const it = (id, weight, more = {}) => ({ id, name: more.name ?? id, type: more.type ?? 'gear', equipped: more.equipped ?? 'carried', amount: more.amount ?? 1, concealable: true, installedList: [], flags: { weight: { value: weight }, ...(more.flags ?? {}) } });
@@ -28,4 +28,12 @@ test('rows: pockets come last, a bag in a bag says where, and nearly full is amb
 test('the Deck stylesheet cannot touch Classic', () => {
   const css = readFileSync(new URL('../styles/go-bag-deck.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   for (const m of css.matchAll(/(?:^|[}{])\s*([^{}@]+)\{/g)) if (m[1].trim()) assert.ok(m[1].trim().startsWith('html.ros-deck'), m[1]);
+});
+test('a stack is counted as a stack, and capacity never looks like a count', () => {
+  const c = ctx(bag('glovebox', 2), bag('trunk', 40), it('smokes', 0, { amount: 9, flags: { containedIn: 'glovebox', weight: { value: 0 } } })), row = rowsOf(c, H).find((r) => r.id === 'glovebox');
+  assert.deepEqual([row.count, row.used], ['1 stack · 9 items', '0/2']); assert.deepEqual([countOf([]), countOf([{ amount: 1 }]), countOf([{}, {}])], ['Empty', '1 thing', '2 things']);
+});
+test('Move is offered only when another bag would take it', () => {
+  const smokes = it('smokes', 1, { flags: { containedIn: 'a', weight: { value: 1 } } }); assert.equal(bagOne(ctx(bag('a', 5), bag('b', 5), smokes), H, 'a').contents[0].move, true);
+  assert.equal(bagOne(ctx(bag('a', 5), smokes), H, 'a').contents[0].move, false); assert.equal(bagOne(ctx(bag('a', 5), bag('b', 5, { maxItem: .5 }), smokes), H, 'a').contents[0].move, false);
 });

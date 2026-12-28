@@ -23,6 +23,9 @@ function holders(actor) {
   return [actor, ...more].map((a) => ({ id: a.id, name: a.name, actor: a, mine: a === actor, car: isVehicle(a), can: a.isOwner }));
 }
 
+/** What is in no bag, named after where it is. */
+const looseName = (h) => (h.mine ? `Loose on ${h.name.split(' ')[0]}` : `Loose in ${h.name}`);
+
 class BagsPage extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = { id: PAGE, classes: ['ros', 'rgb-page'], tag: 'div', window: { title: 'RAVEN//OS — Bags', icon: 'fas fa-suitcase', resizable: true }, position: { width: 900, height: 640 },
     actions: { pick: BagsPage.#pick, back: BagsPage.#back, sheet: BagsPage.#sheet, item: BagsPage.#item, out: BagsPage.#out, put: BagsPage.#put, more: BagsPage.#more, add: BagsPage.#add, move: BagsPage.#move, open: BagsPage.#openHolder } };
@@ -34,13 +37,13 @@ class BagsPage extends HandlebarsApplicationMixin(ApplicationV2) {
   async _prepareContext() {
     const actor = this.actor; if (!actor) return { none: true };
     const all = holders(actor).map((h) => ({ ...h, ctx: context(h.actor) })), pic = (h, r) => ({ ...r, img: h.actor.items.get(r.id)?.img ?? '' });
-    const groups = all.map((h) => ({ name: h.mine ? `On ${h.name.split(' ')[0]}` : h.name, mine: h.mine, car: h.car, id: h.id, rows: rowsOf(h.ctx, h).map((r) => pic(h, r)), loose: { key: `${h.id}/loose`, n: h.mine || h.car ? looseRows(h.ctx).length : 0 } })).filter((g) => g.mine || g.rows.length);
+    const groups = all.map((h) => ({ name: h.mine ? `On ${h.name.split(' ')[0]}` : h.name, mine: h.mine, car: h.car, id: h.id, rows: rowsOf(h.ctx, h).map((r) => pic(h, r)), loose: { key: `${h.id}/loose`, n: h.mine || h.car ? looseRows(h.ctx).length : 0, name: looseName(h) } })).filter((g) => g.mine || g.rows.length);
     const keys = groups.flatMap((g) => [...g.rows.map((r) => r.key), ...(g.loose.n ? [g.loose.key] : [])]);
     if (this.sel && !keys.includes(this.sel)) { this.sel = null; this.lost = true; this.open = false; } // gone: nothing is picked, so no button lands under the cursor
     if (!this.sel && !this.lost) this.sel = groups[0]?.rows.find((r) => r.n && !r.pockets)?.key ?? groups[0]?.rows[0]?.key ?? null;
     for (const g of groups) { for (const r of g.rows) r.sel = r.key === this.sel; g.loose.sel = g.loose.key === this.sel; }
     const [hid, bid] = (this.sel ?? '/').split('/'), h = all.find((x) => x.id === hid), w = actorWeight(all[0].ctx); let one = null, loose = null;
-    if (h && bid === 'loose') loose = { holder: h.id, name: h.mine ? 'In no bag' : `Loose in ${h.name}`, can: h.can, rows: looseRows(h.ctx).map((r) => pic(h, r)) };
+    if (h && bid === 'loose') loose = { holder: h.id, name: looseName(h), can: h.can, rows: looseRows(h.ctx).map((r) => pic(h, r)) };
     else if (h) { one = bagOne(h.ctx, h, bid, { add: this.add }); if (one) Object.assign(one, pic(h, one), { can: h.can, where: `${h.mine ? 'On' : 'In'} ${h.name}${one.inside ? `, inside ${one.inside}` : ''}`, contents: one.contents.map((r) => pic(h, r)), fits: one.fits.map((r) => pic(h, r)),
       to: !h.can || one.part ? [] : all.filter((t) => t.id !== h.id && t.can).map((t) => { try { planMove(h.actor, bid, t.actor); return { id: t.id, name: t.name }; } catch (e) { return { id: t.id, name: t.name, why: e.message }; } }) }); }
     return { name: actor.name.split(' ')[0], weight: { ...fill(w.current, w.max), over: w.current > w.max }, groups, one, loose, open: this.open && !!(one || loose), status: this.status, pick: this.lost ? 'Pick a bag on the left.' : 'No bag yet. Put one on your sheet, or tick "Is a bag" on an item.' };
@@ -76,7 +79,7 @@ class BagsPage extends HandlebarsApplicationMixin(ApplicationV2) {
   static #item(ev, el) { this.#itemOf(el)?.sheet.render(true); }
   static async #out(ev, el) { const it = this.#itemOf(el); if (it) { const r = await unpack(it); this.#say(r.ok ? `${it.name} is in no bag now.` : r.reason); } }
   static #put(ev, el) { return this.#into(this.#itemOf(el), el.dataset.holder, el.dataset.bag); }
-  static #more(ev, el) { const it = this.#itemOf(el); if (!it) return; const entries = menuEntries(it.parent, it), b = el.getBoundingClientRect(); if (!entries.length) return this.#say(`No other bag here can hold ${it.name}.`); showMenu(b.left, b.bottom + 4, it.name, entries); }
+  static #more(ev, el) { const it = this.#itemOf(el); if (!it) return; const all = menuEntries(it.parent, it), entries = el.dataset.only === 'move' ? all.filter((e) => e.cls === 'cyan') : all, b = el.getBoundingClientRect(); if (!entries.length) return this.#say(`No other bag here can hold ${it.name}.`); showMenu(b.left, b.bottom + 4, it.name, entries); }
   static #add() { this.add = !this.add; this.render(); }
   static #move(ev, el) { const h = this.#holder(el.dataset.holder), t = this.#holder(this.element.querySelector('select[data-move]')?.value), it = h?.actor.items.get(el.dataset.item); if (!t || !it) return; const go = moveAndTell(h.actor, it, t.actor); if (!go) return; Object.assign(this, { status: `Moving ${it.name} to ${t.name}…`, sel: null, lost: true, open: false }); this.render(); go.then((said) => { if (app?.rendered) this.#say(said); }); }
 }
