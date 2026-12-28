@@ -43,7 +43,7 @@ class BagsPage extends HandlebarsApplicationMixin(ApplicationV2) {
     if (h && bid === 'loose') loose = { holder: h.id, name: h.mine ? 'In no bag' : `Loose in ${h.name}`, can: h.can, rows: looseRows(h.ctx).map((r) => pic(h, r)) };
     else if (h) { one = bagOne(h.ctx, h, bid, { add: this.add }); if (one) Object.assign(one, pic(h, one), { can: h.can, where: `${h.mine ? 'On' : 'In'} ${h.name}${one.inside ? `, inside ${one.inside}` : ''}`, contents: one.contents.map((r) => pic(h, r)), fits: one.fits.map((r) => pic(h, r)),
       to: !h.can || one.part ? [] : all.filter((t) => t.id !== h.id && t.can).map((t) => { try { planMove(h.actor, bid, t.actor); return { id: t.id, name: t.name }; } catch (e) { return { id: t.id, name: t.name, why: e.message }; } }) }); }
-    return { name: actor.name.split(' ')[0], weight: { ...fill(w.current, w.max), over: w.current > w.max }, groups, one, loose, open: this.open && !!(one || loose), status: this.status, pick: this.lost ? 'That bag is no longer here. Pick one on the left.' : 'No bag yet. Put one on your sheet, or tick "Is a bag" on an item.' };
+    return { name: actor.name.split(' ')[0], weight: { ...fill(w.current, w.max), over: w.current > w.max }, groups, one, loose, open: this.open && !!(one || loose), status: this.status, pick: this.lost ? 'Pick a bag on the left.' : 'No bag yet. Put one on your sheet, or tick "Is a bag" on an item.' };
   }
   _onRender(context_, options) {
     super._onRender?.(context_, options); const root = this.element; deckStyle(root.ownerDocument);
@@ -78,7 +78,7 @@ class BagsPage extends HandlebarsApplicationMixin(ApplicationV2) {
   static #put(ev, el) { return this.#into(this.#itemOf(el), el.dataset.holder, el.dataset.bag); }
   static #more(ev, el) { const it = this.#itemOf(el); if (!it) return; const entries = menuEntries(it.parent, it), b = el.getBoundingClientRect(); if (!entries.length) return this.#say(`No other bag here can hold ${it.name}.`); showMenu(b.left, b.bottom + 4, it.name, entries); }
   static #add() { this.add = !this.add; this.render(); }
-  static #move(ev, el) { const h = this.#holder(el.dataset.holder), t = this.#holder(this.element.querySelector('select[data-move]')?.value), it = h?.actor.items.get(el.dataset.item); if (!t || !it) return; this.status = `Moving ${it.name} to ${t.name}…`; this.render(); moveAndTell(h.actor, it, t.actor); }
+  static #move(ev, el) { const h = this.#holder(el.dataset.holder), t = this.#holder(this.element.querySelector('select[data-move]')?.value), it = h?.actor.items.get(el.dataset.item); if (!t || !it) return; const go = moveAndTell(h.actor, it, t.actor); if (!go) return; Object.assign(this, { status: `Moving ${it.name} to ${t.name}…`, sel: null, lost: true, open: false }); this.render(); go.then((said) => { if (app?.rendered) this.#say(said); }); }
 }
 
 /** Open the page for a character (default: your own). */

@@ -237,9 +237,10 @@ export function moveAndTell(source, item, target, { into = null } = {}) {
   const packed = context(source).bags.get(item.id)?.contents.length ?? 0;
   const where = into ? `${target.items.get(into)?.name} on ${target.name}` : target.name;
   if (packed) ui.notifications.info(`Moving ${item.name} and ${packed} packed item(s) to ${where}…`);
-  moveBag(source, item.id, target, { into }).then((r) => {
-    ui.notifications.info(`${r.bag} moved to ${where}${r.moved.length ? ` with ${r.moved.length} item(s) inside` : ''}.${r.stays.length ? ` Spare ammo not in the bag stayed with ${source.name}: ${r.stays.join(', ')}.` : ''}`);
-  }).catch((e) => { console.error(`[${MOD}] bag move`, e); ui.notifications.error(e.message, { permanent: true }); })
+  return moveBag(source, item.id, target, { into }).then((r) => {
+    const said = `${r.bag} moved to ${where}${r.moved.length ? ` with ${r.moved.length} item(s) inside` : ''}.${r.stays.length ? ` Spare ammo not in the bag stayed with ${source.name}: ${r.stays.join(', ')}.` : ''}`;
+    ui.notifications.info(said); return said;
+  }).catch((e) => { console.error(`[${MOD}] bag move`, e); ui.notifications.error(e.message, { permanent: true }); return e.message; })
     .finally(() => moving.delete(key));
 }
 
