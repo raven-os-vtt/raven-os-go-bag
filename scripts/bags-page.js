@@ -61,7 +61,7 @@ class BagsPage extends HandlebarsApplicationMixin(ApplicationV2) {
   async #into(item, holderId, bagId) {
     const h = this.#holder(holderId); if (!h || !item) return;
     if (!h.can || !item.parent?.isOwner) return this.#say(`You can't change what is in there.`);
-    if (item.parent !== h.actor) { if (bagId === 'loose') return this.#say(h.stash ? `Drop it on a bag in ${h.name}. To leave it there by itself, use ${h.name}'s own window.` : 'Drop it on a bag.'); moveAndTell(item.parent, item, h.actor, { into: bagId }); return; }
+    if (item.parent !== h.actor) { if (bagId === 'loose') return this.#say(h.stash ? `Drop it on a bag in ${h.name}. To leave it there by itself, use ${h.name}'s own window.` : 'Drop it on a bag.'); const said = await moveAndTell(item.parent, item, h.actor, { into: bagId }); if (said) this.#say(said); return; }
     if (bagId === 'loose') { const r = await unpack(item); return this.#say(r.ok ? `${item.name} is in no bag now.` : r.reason); }
     const r = await pack(item, bagId); this.#say(r.ok ? `${item.name} is in ${h.actor.items.get(bagId)?.name}.` : r.reason);
   }
