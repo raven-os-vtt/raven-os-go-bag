@@ -2,7 +2,7 @@
   "id": "raven-os-go-bag",
   "title": "RAVEN//OS — Go-Bag: Weight & Bags",
   "description": "Carry weight and stuffable bags for Cyberpunk RED: pack gear into a bag, see what you carry, and move a full bag between characters and Stashes. Forked from MMuton's Cyberpunk RED Weight System and rebuilt for Foundry V13 / RED 0.93. No Item Piles.",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "authors": [
     {
       "name": "Lawless (RAVEN//OS)"
@@ -31,7 +31,8 @@
       {
         "id": "raven-os-interface-core",
         "type": "module",
-        "reason": "The shared RAVEN//OS look: Go-Bag takes its colours from its tokens (same values without it)."
+        "compatibility": { "minimum": "0.26.0" },
+        "reason": "The Bags page is an app in its console, and Go-Bag wears its look. Without it Go-Bag works on RED's sheets, in its plain look."
       }
     ]
   },

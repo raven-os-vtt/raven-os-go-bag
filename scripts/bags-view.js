@@ -39,5 +39,7 @@ export function bagOne(ctx, holder, bagId, { add = false } = {}) {
   const fits = tried.filter((x) => x.can.ok).sort((a, b) => (a.worn - b.worn) || a.name.localeCompare(b.name)), free = Math.max(0, data.capacity - M.bagLoad(ctx, bagId));
   return { ...row, facts, contents, add, fits, noFit: add && !fits.length, wont: tried.length - fits.length, free: M.fmt(M.round1(free)) };
 }
+/** Everything that lies in a Stash by itself: chrome and programs too, which nobody carries in a bag. */
+export const lyingIn = (ctx) => ctx.snap.items.filter((i) => M.isPhysical(i.type) && !ctx.packedIn.has(i.id) && !M.isInstalled(ctx, i) && i.flags?.compartment !== true);
 /** What is in no bag. */
-export const looseRows = (ctx) => looseOf(ctx).sort((a, b) => a.name.localeCompare(b.name)).map((i) => ({ id: i.id, name: i.name, img: i.img ?? '', qty: M.quantity(i), weight: M.fmt(M.round1(M.grossWeight(ctx, i))), worn: i.equipped === 'equipped' }));
+export const looseRows = (ctx, { stash = false } = {}) => (stash ? lyingIn(ctx) : looseOf(ctx)).sort((a, b) => a.name.localeCompare(b.name)).map((i) => ({ id: i.id, name: i.name, img: i.img ?? '', qty: M.quantity(i), weight: M.fmt(M.round1(M.grossWeight(ctx, i))), worn: i.equipped === 'equipped' }));

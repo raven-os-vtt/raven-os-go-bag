@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.0 (2026-12-30, clean-up, branch `cleanup`, not released)
+- **Something new, for free.** Drag an item from the search on Ctrl+Space (Quick Insert), a compendium or the sidebar onto a bag or a Stash on the Bags page: a new one is made there. The bag's own limits count, and nothing is made when it does not fit. Nothing is taken from anywhere and nothing is paid. What a character, a vehicle or a Stash already has is still moved, never copied.
+- A linked Stash has a place of its own on the Bags page, also without a bag in it: what lies there by itself.
+- Goes with Interface Core 0.26.0, where Deck is the only look. Without Interface Core Go-Bag works as before, in its plain look.
+
 ## 0.8.1 (2026-12-28, Deck polish, branch `deck`, not released)
 The Bags page on Deck.
 - **Move…** stands beside Take out when another bag would take the thing. It was behind ⋮.

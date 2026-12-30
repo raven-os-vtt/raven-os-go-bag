@@ -18,6 +18,7 @@ export const BAG_TYPES = Object.freeze({
 const CATEGORIES = Object.keys(BAG_TYPES).filter((k) => k !== 'multi');
 const TYPE_TO_CATEGORY = { itemUpgrade: 'upgrade' };
 const NON_PHYSICAL = new Set(['criticalInjury', 'netarch', 'role', 'skill']);
+export const isPhysical = (type) => !NON_PHYSICAL.has(type);
 
 export const num = (v, fallback = 0) => {
   if (v === null || v === undefined || v === '') return fallback;

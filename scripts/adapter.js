@@ -185,8 +185,8 @@ export function snapshot(actor) {
 }
 export const context = (actor) => M.buildContext(snapshot(actor), settings());
 
-/** Would this item (on another Actor) fit in that bag of the target? */
-export const canPackFrom = (item, target, bagId) => M.fitsFrom(snapshot(item.parent), item.id, snapshot(target), bagId, settings());
+/** Would this item (on another Actor, or on none yet) fit in that bag of the target? */
+export const canPackFrom = (item, target, bagId) => M.fitsFrom(snapshot(item.parent ?? { items: [item] }), item.id, snapshot(target), bagId, settings());
 
 /** Untrack an Equipped, tracked armor the way RED's own equip button does. */
 async function untrackArmor(item) {

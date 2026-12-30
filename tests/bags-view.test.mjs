@@ -25,7 +25,7 @@ test('rows: pockets come last, a bag in a bag says where, and nearly full is amb
   const r = rowsOf(c, H); assert.deepEqual(r.map((x) => x.id), ['pack', 'pouch', 'coat']); assert.equal(r[1].inside, 'pack');
   assert.deepEqual([fill(9.5, 10).tone, fill(3, 10).tone, fill(11, 10).tone], ['amber', 'cyan', 'red']);
 });
-test('the Deck stylesheet cannot touch Classic', () => {
+test('the second stylesheet reaches only what wears our look', () => {
   const css = readFileSync(new URL('../styles/go-bag-deck.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   for (const m of css.matchAll(/(?:^|[}{])\s*([^{}@]+)\{/g)) if (m[1].trim()) assert.ok(m[1].trim().startsWith('html.ros-deck'), m[1]);
 });

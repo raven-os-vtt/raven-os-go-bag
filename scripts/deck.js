@@ -6,7 +6,7 @@ import { MOD } from './adapter.js';
 
 const CORE = 'raven-os-interface-core', FILE = 'styles/go-bag-deck.css';
 /** Bumped with every change to the stylesheet, so no browser keeps an old copy. */
-const BUILD = '1';
+const BUILD = '2';
 /** Is Interface Core there and running? */
 export const deckOn = () => !!game.modules.get(CORE)?.api?.deck?.on;
 export function deckStyle(doc = globalThis.document) {

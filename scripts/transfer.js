@@ -15,7 +15,6 @@
  * - Deleting a gun together with its ammo stack is blocked by RED's deletion planner and by cpr-v13-fixes' ammo
  *   guard, so originals are deleted in two steps: everything except packed ammo stacks, then those stacks.
  */
-import * as M from './model.js';
 import { MOD, context, isBag, canPackFrom } from './adapter.js';
 
 const JOURNAL = 'bagMove';

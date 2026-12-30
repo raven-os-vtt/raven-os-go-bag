@@ -5,8 +5,9 @@
     <aside class="rgp-list ros-scroll" aria-label="Bags">
       {{#each groups}}<h3 class="{{#unless mine}}away{{/unless}}">{{#if car}}<i class="fa-solid fa-car-side" aria-hidden="true"></i>{{else}}{{#unless mine}}<i class="fa-solid fa-box-archive" aria-hidden="true"></i>{{/unless}}{{/if}}<span>{{name}}</span>{{#unless mine}}<button type="button" class="rgp-link" data-action="open" data-holder="{{id}}">Open</button>{{/unless}}</h3>
       {{#each rows}}<button type="button" class="rgp-row {{#if sel}}sel{{/if}} {{#if pockets}}pockets{{/if}}" data-action="pick" data-key="{{key}}" data-into="{{key}}" aria-pressed="{{sel}}">{{#if img}}<img src="{{img}}" alt="" onerror="this.remove()">{{/if}}<span class="tx"><b>{{name}}</b><small>{{count}}{{#if inside}} · in {{inside}}{{/if}}</small></span><span class="num {{tone}}" title="Capacity used: {{used}}"><b>{{used}} used</b><i class="rgp-bar"><i style="width:{{pct}}%"></i></i></span></button>{{/each}}
-      {{#if loose.n}}<button type="button" class="rgp-row loose {{#if loose.sel}}sel{{/if}}" data-action="pick" data-key="{{loose.key}}" data-into="{{loose.key}}" aria-pressed="{{loose.sel}}"><span class="tx"><b>{{loose.name}} ({{loose.n}})</b><small>In no bag</small></span></button>{{/if}}
+      {{#if loose.show}}<button type="button" class="rgp-row loose {{#if loose.sel}}sel{{/if}}" data-action="pick" data-key="{{loose.key}}" data-into="{{loose.key}}" aria-pressed="{{loose.sel}}"><span class="tx"><b>{{loose.name}} ({{loose.n}})</b><small>In no bag</small></span></button>{{/if}}
       {{#unless rows.length}}<p class="rgp-none">No bag here.</p>{{/unless}}{{/each}}
+      {{#if search}}<p class="rgp-none rgp-tip">Something new: find it with Ctrl+Space and drag it onto a bag or a Stash.</p>{{/if}}
     </aside>
     <section class="rgp-pane ros-scroll" aria-label="What is in it">
       {{#if one}}{{#with one}}
@@ -22,8 +23,8 @@
       {{#if to.length}}<div class="rgp-card"><h3>Move the whole bag</h3><div class="rgp-move"><select data-move aria-label="Where to"><option value="">Pick where to…</option>{{#each to}}<option value="{{id}}" {{#if why}}disabled{{/if}}>{{name}}{{#if why}}: {{why}}{{/if}}</option>{{/each}}</select><button type="button" class="ros-btn amber rgp-b" data-action="move" data-holder="{{holder}}" data-item="{{id}}" disabled>Move it</button></div><p class="rgp-none">It goes with everything in it.</p></div>{{/if}}{{/if}}
       {{/with}}{{else if loose}}{{#with loose}}
       <button type="button" class="rgp-link rgp-back" data-action="back"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i> All bags</button>
-      <header class="rgp-head"><div><h2>{{name}}</h2><p>What you wear, hold and carry by itself.</p></div></header>
-      <div class="rgp-card">{{#each rows}}<div class="rgp-line" data-item="{{id}}" data-holder="{{../holder}}" {{#if ../can}}draggable="true"{{/if}}>{{#if img}}<img src="{{img}}" alt="" onerror="this.remove()">{{/if}}<button type="button" class="rgp-name" data-action="item" data-holder="{{../holder}}" data-item="{{id}}">{{name}}{{#if worn}} <small>on you</small>{{/if}}</button><span class="q">×{{qty}}</span><span class="w">{{weight}}</span>{{#if ../can}}<button type="button" class="ros-btn cyan rgp-b" data-action="more" data-holder="{{../holder}}" data-item="{{id}}">Put in…</button>{{/if}}</div>{{/each}}</div>
+      <header class="rgp-head"><div><h2>{{name}}</h2><p>{{what}}</p></div></header>
+      <div class="rgp-card"{{#if stash}}{{#if can}} data-into="{{key}}"{{/if}}{{/if}}>{{#each rows}}<div class="rgp-line" data-item="{{id}}" data-holder="{{../holder}}" {{#if ../can}}draggable="true"{{/if}}>{{#if img}}<img src="{{img}}" alt="" onerror="this.remove()">{{/if}}<button type="button" class="rgp-name" data-action="item" data-holder="{{../holder}}" data-item="{{id}}">{{name}}{{#if worn}} <small>on you</small>{{/if}}</button><span class="q">×{{qty}}</span><span class="w">{{weight}}</span>{{#if ../can}}{{#if ../bags}}<button type="button" class="ros-btn cyan rgp-b" data-action="more" data-holder="{{../holder}}" data-item="{{id}}">Put in…</button>{{/if}}{{/if}}</div>{{else}}<p class="rgp-none">Nothing lies here by itself.</p>{{/each}}</div>
       {{/with}}{{else}}<p class="rgp-none big"><i class="fa-solid fa-suitcase" aria-hidden="true"></i>{{pick}}</p>{{/if}}
     </section>
   </div>
