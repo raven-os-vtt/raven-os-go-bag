@@ -1,6 +1,6 @@
 /**
  * bags-page.js — the Bags page (0.8.0): every bag, pocket and vehicle compartment a player can use, beside what is in one of them. An app in the
- * RAVEN//OS console while a player's interface is Deck; on the RED sheet Go-Bag works as before. Everything that moves something goes through the
+ * RAVEN//OS console, when Interface Core is there; on the RED sheet Go-Bag works as before. Everything that moves something goes through the
  * same calls and the same checks as the sheet's menu (sheet.js), so nothing here can do what the sheet refuses.
  */
 import { MOD, context, dragData, pack, unpack } from './adapter.js';
@@ -92,9 +92,8 @@ export function openBags(actor = game.user.character, bagId = null) {
 }
 /** Something on an Actor changed: redraw once, when the page is open. */
 export function refreshBags() { if (!app?.rendered) return; clearTimeout(timer); timer = setTimeout(() => { if (app?.rendered) app.render(); }, 120); }
-/** An app in the console, on Deck only. */
+/** An app in the console, when there is one. */
 export function joinConsole() {
   const hub = game.modules.get('raven-os-interface-core')?.api?.console; if (!deckOn() || !hub?.register) return;
   hub.register({ id: PAGE, dock: PAGE, label: 'Bags', icon: 'fa-solid fa-suitcase', order: 32, when: ({ isGM, actor }) => !isGM && !!actor, open: ({ actor }) => openBags(actor) });
 }
-export const closeBags = () => { if (app?.rendered) app.close(); game.modules.get('raven-os-interface-core')?.api?.console?.unregister?.(PAGE); };

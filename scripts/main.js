@@ -3,7 +3,7 @@
  * Forked from MMuton's Cyberpunk RED Weight System 2.4 and rebuilt for Foundry V13 / RED-Core 0.93.
  */
 import { deckStyle } from './deck.js';
-import { closeBags, joinConsole, openBags, refreshBags } from './bags-page.js';
+import { joinConsole, openBags, refreshBags } from './bags-page.js';
 import * as M from './model.js';
 import { MOD, context, flagsOf, isBag, pack, unpack, clearContents, repair, applyDefaultWeights, loadStockWeights, unweighted, weightSource } from './adapter.js';
 import { onRenderActorSheet, onRenderItemSheet } from './sheet.js';
@@ -121,8 +121,7 @@ Hooks.on('deleteItem', (item, options, userId) => {
   clearContents(item.parent, item.id).catch((e) => console.warn(`[${MOD}] clear contents`, e));
 });
 
-/* ---- Deck (0.8.0) ---- */
+/* ---- RAVEN//OS (0.8.0) ---- */
 Hooks.once('ready', () => { deckStyle(); joinConsole(); });
 for (const h of ['createItem', 'updateItem', 'deleteItem', 'updateActor']) Hooks.on(h, () => refreshBags());
 Hooks.on(`${MOD}.ready`, () => refreshBags());
-Hooks.on('raven-os-interface-core.deckStopped', () => closeBags()); // the page is Deck's own; the sheet has everything it does
